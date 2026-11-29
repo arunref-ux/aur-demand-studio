@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Demand Studio architecture
+- Keep Demand Studio domain records separate from the mock external AI repository; all entity operations go through AIStudioService to preserve ownership and immutable IDs.
+- Persist the synthetic reference in browser storage after hydration because Cloud was declined; do not represent this as shared storage or production authorization.
+- Keep Phase 1 transitions restricted to discovery stages; later validation, publication and graduation gates remain unavailable.

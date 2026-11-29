@@ -10,33 +10,167 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdministrationRouteImport } from './routes/administration'
+import { Route as ArchiveRouteImport } from './routes/archive'
+import { Route as DemandsRouteImport } from './routes/demands'
+import { Route as DiscoveryRouteImport } from './routes/discovery'
+import { Route as ExperimentationRouteImport } from './routes/experimentation'
+import { Route as GraduationRouteImport } from './routes/graduation'
+import { Route as InboxRouteImport } from './routes/inbox'
+import { Route as ProgramsRouteImport } from './routes/programs'
+import { Route as TestEnvironmentsRouteImport } from './routes/test-environments'
+import { Route as ValidationsRouteImport } from './routes/validations'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdministrationRoute = AdministrationRouteImport.update({
+  id: '/administration',
+  path: '/administration',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemandsRoute = DemandsRouteImport.update({
+  id: '/demands',
+  path: '/demands',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiscoveryRoute = DiscoveryRouteImport.update({
+  id: '/discovery',
+  path: '/discovery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperimentationRoute = ExperimentationRouteImport.update({
+  id: '/experimentation',
+  path: '/experimentation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GraduationRoute = GraduationRouteImport.update({
+  id: '/graduation',
+  path: '/graduation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InboxRoute = InboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgramsRoute = ProgramsRouteImport.update({
+  id: '/programs',
+  path: '/programs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestEnvironmentsRoute = TestEnvironmentsRouteImport.update({
+  id: '/test-environments',
+  path: '/test-environments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ValidationsRoute = ValidationsRouteImport.update({
+  id: '/validations',
+  path: '/validations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/administration': typeof AdministrationRoute
+  '/archive': typeof ArchiveRoute
+  '/demands': typeof DemandsRoute
+  '/discovery': typeof DiscoveryRoute
+  '/experimentation': typeof ExperimentationRoute
+  '/graduation': typeof GraduationRoute
+  '/inbox': typeof InboxRoute
+  '/programs': typeof ProgramsRoute
+  '/test-environments': typeof TestEnvironmentsRoute
+  '/validations': typeof ValidationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/administration': typeof AdministrationRoute
+  '/archive': typeof ArchiveRoute
+  '/demands': typeof DemandsRoute
+  '/discovery': typeof DiscoveryRoute
+  '/experimentation': typeof ExperimentationRoute
+  '/graduation': typeof GraduationRoute
+  '/inbox': typeof InboxRoute
+  '/programs': typeof ProgramsRoute
+  '/test-environments': typeof TestEnvironmentsRoute
+  '/validations': typeof ValidationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/administration': typeof AdministrationRoute
+  '/archive': typeof ArchiveRoute
+  '/demands': typeof DemandsRoute
+  '/discovery': typeof DiscoveryRoute
+  '/experimentation': typeof ExperimentationRoute
+  '/graduation': typeof GraduationRoute
+  '/inbox': typeof InboxRoute
+  '/programs': typeof ProgramsRoute
+  '/test-environments': typeof TestEnvironmentsRoute
+  '/validations': typeof ValidationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/administration'
+    | '/archive'
+    | '/demands'
+    | '/discovery'
+    | '/experimentation'
+    | '/graduation'
+    | '/inbox'
+    | '/programs'
+    | '/test-environments'
+    | '/validations'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/administration'
+    | '/archive'
+    | '/demands'
+    | '/discovery'
+    | '/experimentation'
+    | '/graduation'
+    | '/inbox'
+    | '/programs'
+    | '/test-environments'
+    | '/validations'
+  id:
+    | '__root__'
+    | '/'
+    | '/administration'
+    | '/archive'
+    | '/demands'
+    | '/discovery'
+    | '/experimentation'
+    | '/graduation'
+    | '/inbox'
+    | '/programs'
+    | '/test-environments'
+    | '/validations'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdministrationRoute: typeof AdministrationRoute
+  ArchiveRoute: typeof ArchiveRoute
+  DemandsRoute: typeof DemandsRoute
+  DiscoveryRoute: typeof DiscoveryRoute
+  ExperimentationRoute: typeof ExperimentationRoute
+  GraduationRoute: typeof GraduationRoute
+  InboxRoute: typeof InboxRoute
+  ProgramsRoute: typeof ProgramsRoute
+  TestEnvironmentsRoute: typeof TestEnvironmentsRoute
+  ValidationsRoute: typeof ValidationsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +182,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/administration': {
+      id: '/administration'
+      path: '/administration'
+      fullPath: '/administration'
+      preLoaderRoute: typeof AdministrationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demands': {
+      id: '/demands'
+      path: '/demands'
+      fullPath: '/demands'
+      preLoaderRoute: typeof DemandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discovery': {
+      id: '/discovery'
+      path: '/discovery'
+      fullPath: '/discovery'
+      preLoaderRoute: typeof DiscoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experimentation': {
+      id: '/experimentation'
+      path: '/experimentation'
+      fullPath: '/experimentation'
+      preLoaderRoute: typeof ExperimentationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/graduation': {
+      id: '/graduation'
+      path: '/graduation'
+      fullPath: '/graduation'
+      preLoaderRoute: typeof GraduationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox': {
+      id: '/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof InboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/programs': {
+      id: '/programs'
+      path: '/programs'
+      fullPath: '/programs'
+      preLoaderRoute: typeof ProgramsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test-environments': {
+      id: '/test-environments'
+      path: '/test-environments'
+      fullPath: '/test-environments'
+      preLoaderRoute: typeof TestEnvironmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/validations': {
+      id: '/validations'
+      path: '/validations'
+      fullPath: '/validations'
+      preLoaderRoute: typeof ValidationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdministrationRoute: AdministrationRoute,
+  ArchiveRoute: ArchiveRoute,
+  DemandsRoute: DemandsRoute,
+  DiscoveryRoute: DiscoveryRoute,
+  ExperimentationRoute: ExperimentationRoute,
+  GraduationRoute: GraduationRoute,
+  InboxRoute: InboxRoute,
+  ProgramsRoute: ProgramsRoute,
+  TestEnvironmentsRoute: TestEnvironmentsRoute,
+  ValidationsRoute: ValidationsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
