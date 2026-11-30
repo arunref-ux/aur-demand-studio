@@ -24,5 +24,5 @@ Limitation: Cloud was declined. Shared storage is unavailable; the reference use
 - [x] Archive, active-context backlog, authorized partner progress and overview traceability
 - [x] Non-destructive persistence, AC-28–AC-45 and prior regression tests, browser verification
 - [x] Implementation report and local quality checks
-- [ ] Save implementation commit
+- [x] Save implementation commit
 - [ ] Remote GitHub Actions green result — blocked: remote run status is not available in this environment
