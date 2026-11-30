@@ -202,6 +202,7 @@ export interface Run {
   fixtureId: string;
   fixtureVersion: string;
   relatedFixtures: string[];
+  reviewOrgIds: string[];
   referenceDate: string;
   ranAt: string;
   ranBy: string;
@@ -288,6 +289,7 @@ export interface ContextMark {
   revisionId: string;
   by: string;
   at: string;
+  publishedForPartners?: boolean;
 }
 export interface CatalogueItem {
   id: string;
@@ -594,7 +596,7 @@ export class MockExperimentationService implements ExperimentationService {
     if (!exp) throw new Error("Experiment not found.");
     if (exp.runs.length && actor.kind === "partner")
       throw new Error("Only Aurumi personnel can create revised answers. Request an improvement.");
-    if (actor.kind === "partner" && !canOrgView(this.lab, actor.orgId, exp))
+    if (actor.kind === "partner" && !canOrgViewExperiment(this.lab, actor.orgId, exp))
       throw new Error("This experiment is not assigned to your organization.");
     const denied = this.authorize(exp.environmentId, actor, exp.programId);
     if (denied) throw new Error(`Execution denied: ${denied}`);
@@ -625,6 +627,7 @@ export class MockExperimentationService implements ExperimentationService {
       fixtureId: e.fixtureId,
       fixtureVersion: e.fixtureVersion,
       relatedFixtures: related,
+      reviewOrgIds: [],
       referenceDate: e.referenceDate,
       ranAt: this.clock(),
       ranBy: actor.name,
@@ -992,12 +995,12 @@ export function addFeedback(
   clock = stamp,
 ) {
   const exp = lab.experiments.find((e) => e.id === input.experimentId);
-  if (!exp || !exp.runs.some((r) => r.id === input.revisionId))
-    throw new Error("Feedback must reference an existing answer revision.");
+  const run = exp?.runs.find((r) => r.id === input.revisionId);
+  if (!exp || !run) throw new Error("Feedback must reference an existing answer revision.");
   if (!feedbackTypes.includes(input.type)) throw new Error("Choose a feedback type.");
   if (actor.kind === "partner") {
     if (!permits(actor, "feedback.submit")) throw new Error("Your role cannot submit feedback.");
-    if (!canOrgView(lab, actor.orgId, exp))
+    if (!canOrgViewRun(lab, actor.orgId, exp, run))
       throw new Error("This experiment is not assigned to your organization.");
   }
   const f: Feedback = {
@@ -1062,7 +1065,7 @@ export function recordValidation(
         ? "Business validation requires a Domain Validator or Aurumi reviewer."
         : `${input.dimension} is performed by authorized Aurumi personnel only.`,
     );
-  if (actor.kind === "partner" && !canOrgView(lab, actor.orgId, exp))
+  if (actor.kind === "partner" && !canOrgViewRun(lab, actor.orgId, exp, run))
     throw new Error("This validation case is not assigned to your organization.");
   if (input.decision === "Not Applicable") {
     if (actor.kind !== "internal")
@@ -1147,6 +1150,7 @@ export function markValidated(
     revisionId: status.revisionId,
     by: actor.name,
     at: clock(),
+    publishedForPartners: status.experiment?.visibility === "Program Shared",
   });
 }
 export function contexts(domain: Domain, lab: Lab) {
@@ -1253,30 +1257,21 @@ export function partnerStatus(lab: Lab, domain: Domain, sub: Submission, orgId: 
   if (["Rejected", "Archived"].includes(sub.status)) return "Not Currently Planned";
   const demand = domain.demands.find((d) => d.id === sub.demandId);
   if (!demand) return "Under Review";
-  if (demand.status === "Deferred") return "Under Consideration";
-  if (["Rejected", "Archived"].includes(demand.status)) return "Not Currently Planned";
-  // Only experiments this organization may see; other partners' decisions never shape the result.
-  const mine = lab.experiments.filter(
-    (e) => e.demandId === demand.id && canOrgView(lab, orgId, e) && e.runs.length,
-  );
-  const ctx = mine.map((e) => {
-    const latest = e.runs.filter((r) => r.status === "Completed").at(-1);
-    const s = contextStatus(lab, demand.id, e.context);
-    const own = lab.validations
-      .filter(
-        (v) =>
-          v.revisionId === latest?.id &&
-          v.dimension === "Business validation" &&
-          v.reviewerOrgId === orgId,
-      )
-      .at(-1);
-    return { validated: s.validated && s.revisionId === latest?.id, own: own?.decision, latest };
-  });
+  const ctx = lab.experiments
+    .filter((e) => e.demandId === demand.id)
+    .flatMap((e) => {
+      const latest = e.runs
+        .filter((r) => r.status === "Completed" && canOrgViewRun(lab, orgId, e, r))
+        .at(-1);
+      if (!latest) return [];
+      const own = partnerBusinessDecision(lab, orgId, latest.id);
+      return [{ validated: partnerRunValidated(lab, orgId, latest.id), own }];
+    });
   if (ctx.some((c) => c.validated)) return "Accepted";
   if (ctx.some((c) => c.own === "Changes Requested" || c.own === "Rejected"))
     return "Being Refined";
-  if (ctx.some((c) => c.latest && !c.own)) return "Ready for Your Review";
-  if (demand.status === "Under Exploration" || mine.length) return "Being Explored";
+  if (ctx.some((c) => !c.own)) return "Ready for Your Review";
+  if (ctx.length) return "Being Explored";
   return "Under Review";
 }
 export function partnerContributions(lab: Lab, domain: Domain, actor: Identity) {
@@ -1338,18 +1333,57 @@ export function partnerSubmit(
   return sub;
 }
 // ---------- Review sharing (deny by default) ----------
-/** Whether a partner organization may see an experiment and its evidence. */
-export function canOrgView(lab: Lab, orgId: string, e: Experiment) {
-  if (!orgId || orgId === "ORG-AURUMI") return false;
-  if (!isMember(lab, orgId, e.programId)) return false;
-  const envIds = [e.environmentId, e.parameters["sourceEnvironmentId"] ?? ""].filter(Boolean);
-  const evidence = envIds.every((id) =>
-    lab.environments.some((x) => x.id === id && x.authorizedOrgIds.includes(orgId)),
+function canOrgViewExperiment(lab: Lab, orgId: string, e: Experiment) {
+  return (
+    !!orgId &&
+    orgId !== "ORG-AURUMI" &&
+    isMember(lab, orgId, e.programId) &&
+    (e.originOrgId === orgId
+      ? e.visibility === "Partner Private" || e.visibility === "Program Shared"
+      : e.visibility === "Program Shared" && e.assignedOrgIds.includes(orgId))
   );
-  if (!evidence) return false;
-  if (e.visibility === "Partner Private") return e.originOrgId === orgId;
-  if (e.visibility === "Program Shared") return e.assignedOrgIds.includes(orgId);
-  return false;
+}
+function runEvidenceAllowed(lab: Lab, orgId: string, e: Experiment, run: Run) {
+  const permitsEvidence = (id: string, fixture: string) =>
+    lab.environments.some(
+      (environment) =>
+        environment.id === id &&
+        environment.programIds.includes(e.programId) &&
+        environment.authorizedOrgIds.includes(orgId) &&
+        `${environment.fixtureId}@${environment.fixtureVersion}` === fixture,
+    );
+  if (!permitsEvidence(run.environmentId, `${run.fixtureId}@${run.fixtureVersion}`)) return false;
+  const sourceId = run.parameters["sourceEnvironmentId"];
+  if (!sourceId) {
+    const requiresSource = methods.some((method) => method.id === run.methodId && method.workflow);
+    return run.relatedFixtures.length === 0 && !requiresSource;
+  }
+  return run.relatedFixtures.length === 1 && permitsEvidence(sourceId, run.relatedFixtures[0]!);
+}
+function canOrgViewRun(lab: Lab, orgId: string, e: Experiment, run: Run) {
+  return (
+    canOrgViewExperiment(lab, orgId, e) &&
+    (e.originOrgId === orgId || run.reviewOrgIds.includes(orgId)) &&
+    runEvidenceAllowed(lab, orgId, e, run)
+  );
+}
+function partnerBusinessDecision(lab: Lab, orgId: string, revisionId: string) {
+  return lab.validations
+    .filter(
+      (v) =>
+        v.revisionId === revisionId &&
+        v.dimension === "Business validation" &&
+        v.reviewerOrgId === orgId,
+    )
+    .at(-1)?.decision;
+}
+function partnerRunValidated(lab: Lab, orgId: string, revisionId: string) {
+  const own = partnerBusinessDecision(lab, orgId, revisionId);
+  return (
+    own !== "Changes Requested" &&
+    own !== "Rejected" &&
+    lab.marks.some((mark) => mark.revisionId === revisionId && mark.publishedForPartners)
+  );
 }
 /** Publishes an experiment for program review; private-origin work needs a curated question. */
 export function publishReview(
@@ -1376,7 +1410,13 @@ export function publishReview(
   if (e.originOrgId) e.assignedOrgIds = [...new Set([e.originOrgId, ...e.assignedOrgIds])];
 }
 /** Assigns a published review to a program member authorized for its test evidence. */
-export function assignReview(lab: Lab, actor: Identity, experimentId: string, orgId: string) {
+export function assignReview(
+  lab: Lab,
+  actor: Identity,
+  experimentId: string,
+  orgId: string,
+  revisionId?: string,
+) {
   if (actor.kind !== "internal" || !permits(actor, "context.validate"))
     throw new Error("Only authorized Aurumi personnel can assign reviews.");
   const e = lab.experiments.find((x) => x.id === experimentId);
@@ -1385,42 +1425,49 @@ export function assignReview(lab: Lab, actor: Identity, experimentId: string, or
     throw new Error(
       "Publish this experiment for program review before assigning other organizations.",
     );
+  const run = revisionId
+    ? e.runs.find((r) => r.id === revisionId && r.status === "Completed")
+    : e.runs.filter((r) => r.status === "Completed").at(-1);
+  if (!run) throw new Error("Select a completed answer revision.");
   const draft = { ...e, assignedOrgIds: [...e.assignedOrgIds, orgId] };
-  if (!canOrgView(lab, orgId, draft))
+  if (!canOrgViewExperiment(lab, orgId, draft) || !runEvidenceAllowed(lab, orgId, e, run))
     throw new Error(
       `${orgName(orgId)} cannot review ${e.id}: program membership and access to its test environments are required.`,
     );
   e.assignedOrgIds = [...new Set([...e.assignedOrgIds, orgId])];
+  run.reviewOrgIds = [...new Set([...run.reviewOrgIds, orgId])];
 }
 export function partnerExperiments(lab: Lab, actor: Identity) {
   requirePartner(actor);
   return lab.experiments
-    .filter((e) => canOrgView(lab, actor.orgId, e))
-    .map((e) => ({
+    .map((e) => ({ e, runs: e.runs.filter((r) => canOrgViewRun(lab, actor.orgId, e, r)) }))
+    .filter(({ runs }) => runs.length > 0)
+    .map(({ e, runs }) => ({
+      environmentId: runs.at(-1)!.environmentId,
+      fixture: `${runs.at(-1)!.fixtureId} v${runs.at(-1)!.fixtureVersion}`,
       id: e.id,
       programId: e.programId,
       // Shared representation: other organizations see only Aurumi's curated wording.
       question: e.originOrgId && e.originOrgId !== actor.orgId ? e.sharedQuestion : e.question,
-      environmentId: e.environmentId,
       context: e.context,
-      fixture: `${e.fixtureId} v${e.fixtureVersion}`,
-      status: e.status,
-      runs: e.runs.map((r) => ({
+      runs: runs.map((r) => ({
         id: r.id,
         revision: r.revision,
         ranAt: r.ranAt,
+        environmentId: r.environmentId,
+        fixtureId: r.fixtureId,
         fixtureVersion: r.fixtureVersion,
+        relatedFixtures: r.relatedFixtures,
         referenceDate: r.referenceDate,
         status: r.status,
         result: r.result,
-        validated:
-          contextStatus(lab, e.demandId, e.context).validated &&
-          contextStatus(lab, e.demandId, e.context).revisionId === r.id,
+        validated: partnerRunValidated(lab, actor.orgId, r.id),
       })),
       feedback: lab.feedback
         .filter(
           (f) =>
             f.experimentId === e.id &&
+            runs.some((r) => r.id === f.revisionId) &&
             (f.reviewerOrgId === actor.orgId ||
               (f.reviewerOrgId === "ORG-AURUMI" &&
                 ((f.visibility === "Partner Private" && f.orgId === actor.orgId) ||
@@ -1440,6 +1487,7 @@ export function partnerExperiments(lab: Lab, actor: Identity) {
         .filter(
           (v) =>
             v.experimentId === e.id &&
+            runs.some((r) => r.id === v.revisionId) &&
             v.dimension === "Business validation" &&
             v.reviewerOrgId === actor.orgId,
         )
@@ -1496,7 +1544,40 @@ export function labMetrics(domain: Domain, lab: Lab) {
 }
 
 // ---------- Seed ----------
-export const LAB_VERSION = 2;
+export const LAB_VERSION = 3;
+
+export function restoreLab(saved: Lab): Lab {
+  if (saved.version === LAB_VERSION) return saved;
+  if (saved.version !== 1 && saved.version !== 2) throw new Error("Unsupported saved Lab version.");
+  return {
+    ...saved,
+    version: LAB_VERSION,
+    experiments: saved.experiments.map((experiment) => {
+      const originOrgId =
+        experiment.originOrgId ||
+        (organizations.some(
+          (org) => org.type !== "Internal" && org.id === experiment.createdByOrgId,
+        )
+          ? experiment.createdByOrgId
+          : "");
+      return {
+        ...experiment,
+        originOrgId,
+        visibility:
+          saved.version === 2
+            ? visibilities.includes(experiment.visibility)
+              ? experiment.visibility
+              : "Internal"
+            : originOrgId
+              ? "Partner Private"
+              : "Internal",
+        sharedQuestion: experiment.sharedQuestion ?? "",
+        // Legacy assignments identified an experiment but never granted a specific revision.
+        runs: experiment.runs.map((run) => ({ ...run, reviewOrgIds: [] })),
+      };
+    }),
+  };
+}
 export function phase2Submissions(): Submission[] {
   const base = {
     source: "Partner submission",
@@ -1639,6 +1720,7 @@ export function seedLab(domain: Domain): Lab {
   );
   svc.run(p2.id, ar, { methodId: "MTH-COLL-AGE-2" });
   const r2 = p2.runs[1]!.id;
+  assignReview(lab, ar, p2.id, km.orgId, r2);
   recordValidation(
     lab,
     km,

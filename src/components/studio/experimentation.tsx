@@ -275,28 +275,50 @@ function Workbench({ exp }: { exp: Experiment }) {
               />
             )}
             <ShareReview exp={exp} act={act} />
-            <div className="flex flex-wrap gap-2">
-              <span className="text-[11px] text-muted-foreground">Share for partner review:</span>
-              {organizations
-                .filter((o) => o.id !== "ORG-AURUMI")
-                .map((o) => (
-                  <Button
-                    key={o.id}
-                    size="sm"
-                    variant="outline"
-                    disabled={exp.assignedOrgIds.includes(o.id) || identity.kind !== "internal"}
-                    onClick={() =>
-                      act(
-                        () => transact(({ lab }) => assignReview(lab, identity, exp.id, o.id)),
-                        `Assigned to ${o.name} for review`,
-                      )
-                    }
-                  >
-                    <Share2 />
-                    {exp.assignedOrgIds.includes(o.id) ? `Assigned · ${o.name}` : o.name}
-                  </Button>
-                ))}
-            </div>
+            {run && (
+              <div className="grid gap-2">
+                <Field label="Answer revision to share">
+                  <Select
+                    label="Answer revision to share"
+                    value={run.id}
+                    options={exp.runs.map((r) => r.id)}
+                    onChange={setRevision}
+                  />
+                </Field>
+                <div className="flex flex-wrap gap-2">
+                  {organizations
+                    .filter((o) => o.type !== "Internal")
+                    .map((o) => {
+                      const assigned = run.reviewOrgIds.includes(o.id);
+                      return (
+                        <Button
+                          key={o.id}
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            assigned ||
+                            identity.kind !== "internal" ||
+                            exp.visibility !== "Program Shared" ||
+                            run.status !== "Completed"
+                          }
+                          onClick={() =>
+                            act(
+                              () =>
+                                transact(({ lab }) =>
+                                  assignReview(lab, identity, exp.id, o.id, run.id),
+                                ),
+                              `${run.id} assigned to ${o.name} for review`,
+                            )
+                          }
+                        >
+                          <Share2 />
+                          {assigned ? `Assigned · ${o.name}` : o.name}
+                        </Button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

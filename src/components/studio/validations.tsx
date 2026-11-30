@@ -70,6 +70,11 @@ export function ValidationsPage() {
                     variant="outline"
                     disabled={c.s.validated}
                     aria-label={`Mark ${c.demandId} ${c.context} validated`}
+                    title={
+                      c.s.experiment?.visibility === "Program Shared"
+                        ? "Mark validated and publish the result to authorized reviewers of this revision"
+                        : undefined
+                    }
                     onClick={() => {
                       try {
                         transact(({ lab }) => markValidated(lab, identity, c.demandId, c.context));
