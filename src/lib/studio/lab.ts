@@ -319,6 +319,18 @@ export interface Lab {
   feedback: Feedback[];
   validations: ValidationRecord[];
   marks: ContextMark[];
+  /** Explicit, sanitized downstream publications only; not engineering packages. */
+  implementationPublications?: {
+    handoffId: string;
+    demandId: string;
+    context: string;
+    revisionId: string;
+    orgId: string;
+    status: string;
+    at: string;
+    simulated: true;
+    withdrawnAt?: string;
+  }[];
 }
 
 function env(
@@ -1267,6 +1279,27 @@ export function partnerStatus(lab: Lab, domain: Domain, sub: Submission, orgId: 
       const own = partnerBusinessDecision(lab, orgId, latest.id);
       return [{ validated: partnerRunValidated(lab, orgId, latest.id), own }];
     });
+  const published = (lab.implementationPublications ?? [])
+    .filter(
+      (p) =>
+        !p.withdrawnAt &&
+        p.orgId === orgId &&
+        p.demandId === demand.id &&
+        (!sub.connector || p.context === sub.connector),
+    )
+    .filter((p) =>
+      lab.experiments.some(
+        (e) =>
+          e.demandId === demand.id &&
+          e.context === p.context &&
+          e.runs.some((r) => r.id === p.revisionId && canOrgViewRun(lab, orgId, e, r)) &&
+          !["Changes Requested", "Rejected"].includes(
+            partnerBusinessDecision(lab, orgId, p.revisionId) ?? "",
+          ),
+      ),
+    )
+    .at(-1);
+  if (published) return published.status;
   if (ctx.some((c) => c.validated)) return "Accepted";
   if (ctx.some((c) => c.own === "Changes Requested" || c.own === "Rejected"))
     return "Being Refined";

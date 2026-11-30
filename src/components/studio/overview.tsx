@@ -25,10 +25,12 @@ import { Badge, PageHeader, Panel } from "./shared";
 import { SubmissionForm } from "./submissions";
 import { labMetrics } from "@/lib/studio/lab";
 import { DataTable } from "./lab-ui";
+import { phase3Metrics } from "@/lib/studio/graduation";
 export function Overview() {
-  const { domain, ai, lab } = useStudio();
+  const { domain, ai, lab, phase3, evaluation } = useStudio();
   const m = metrics(domain, ai);
   const p2 = labMetrics(domain, lab);
+  const p3 = phase3Metrics(domain, lab, phase3, evaluation, ai);
   const [create, setCreate] = useState(false);
   const cards = [
     {
@@ -110,8 +112,8 @@ export function Overview() {
       <div className="reference-banner">
         <Info size={16} className="shrink-0 text-primary" />
         <span>
-          <strong>Phase 2 · Experimentation, partner collaboration & validation.</strong> This
-          workspace uses synthetic data and mock service integrations.
+          <strong>Phase 3 · Evaluation and Engineering Graduation.</strong> This workspace uses
+          synthetic data and mock service integrations.
         </span>
         <Badge tone="blue">Reference environment</Badge>
       </div>
@@ -181,6 +183,35 @@ export function Overview() {
             columns={["Connector", "Validation coverage"]}
             rows={p2.connectors.map((c) => [c.name, `${c.validated} of ${c.total} contexts`])}
           />
+        </div>
+      </Panel>
+      <Panel
+        title="Evaluation and engineering graduation"
+        description="Mock Evaluation metrics and connector-specific engineering progress"
+        className="mb-6"
+      >
+        {p3.error && (
+          <div role="alert" className="inline-error">
+            {p3.error}
+          </div>
+        )}
+        <div className="metric-grid p-5">
+          {(
+            [
+              ["Graduation-ready contexts", p3.ready, "/graduation"],
+              ["Draft Golden Cases", p3.draft, "/evaluation"],
+              ["Approved Golden Cases", p3.approved, "/evaluation"],
+              ["Outstanding handoffs", p3.outstanding, "/graduation"],
+              ["Graduated contexts", p3.graduated, "/archive"],
+              ["Returned requirements", p3.returned, "/graduation"],
+              ["Released capabilities · simulated", p3.released, "/graduation"],
+            ] as const
+          ).map(([label, value, to]) => (
+            <Link key={label} to={to} className="metric-card">
+              <div className="metric-value">{value ?? "Unavailable"}</div>
+              <div className="metric-label">{label}</div>
+            </Link>
+          ))}
         </div>
       </Panel>
       <div className="charts-grid">

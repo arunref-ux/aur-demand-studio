@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/studio/store";
 import { classifications, demandStatuses, people, stamp, type Demand } from "@/lib/studio/model";
 import { Badge, Empty, Field, History, Modal, PageHeader, SearchBox, Select, Tabs } from "./shared";
+import { GoldenCaseAction } from "./golden-cases";
+import { activeContexts } from "@/lib/studio/graduation";
 export function DemandsPage({ initialId = "" }: { initialId?: string }) {
-  const { domain, setDomain, ai } = useStudio();
+  const { domain, setDomain, ai, lab, phase3 } = useStudio();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
   const [detailId, setDetailId] = useState(initialId);
@@ -16,7 +18,9 @@ export function DemandsPage({ initialId = "" }: { initialId?: string }) {
   const rows = domain.demands.filter(
     (d) =>
       `${d.title} ${d.id}`.toLowerCase().includes(query.toLowerCase()) &&
-      (status === "All statuses" || d.status === status),
+      (status === "All statuses" || d.status === status) &&
+      (!lab.experiments.some((e) => e.demandId === d.id) ||
+        activeContexts(domain, lab, phase3).some((c) => c.demandId === d.id)),
   );
   const detail = domain.demands.find((d) => d.id === detailId);
   function update(d: Demand, changes: Partial<Demand>) {
@@ -139,6 +143,12 @@ export function DemandsPage({ initialId = "" }: { initialId?: string }) {
               <Badge>{detail.status}</Badge>
               <Badge>{detail.classification}</Badge>
             </div>
+            <div className="flex flex-wrap gap-2">
+              <GoldenCaseAction demandId={detail.id} />
+              <Button variant="link" asChild>
+                <Link to="/graduation">Graduation readiness</Link>
+              </Button>
+            </div>
             <Tabs
               tabs={["Overview", "Submissions", "AI entities", "History"]}
               value={tab}
@@ -217,7 +227,8 @@ export function DemandsPage({ initialId = "" }: { initialId?: string }) {
                   </div>
                 </Field>
                 <p className="text-xs text-muted-foreground">
-                  Validation, graduation and release transitions are gated to later phases.
+                  Validation and graduation are assessed per implementation context. Production
+                  release is not performed here.
                 </p>
               </>
             )}

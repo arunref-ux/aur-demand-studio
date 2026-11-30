@@ -17,3 +17,12 @@ Limitation: Cloud was declined. Shared storage is unavailable; the reference use
 - [x] Partner Workspace with demo identity selector, service-layer visibility, contributions, catalogue, Explore with Aura
 - [x] Feedback, answer revisions, three-dimension validation per connector context and validation gate
 - [x] Dashboard extensions, AC-13..AC-27 tests, implementation report
+
+# Phase 3 — Evaluation and engineering graduation
+- [x] Mock EvaluationService, exact-source Golden Cases, datasets and independent approval
+- [x] Context-specific readiness, immutable handoff packages, mock engineering statuses and retry
+- [x] Archive, active-context backlog, authorized partner progress and overview traceability
+- [x] Non-destructive persistence, AC-28–AC-45 and prior regression tests, browser verification
+- [x] Implementation report and local quality checks
+- [ ] Save implementation commit
+- [ ] Remote GitHub Actions green result — blocked: remote run status is not available in this environment

@@ -628,7 +628,7 @@ export function ProgressPage() {
   const { lab, domain, identity, partner } = usePartner();
   if (!partner) return <Restricted />;
   const list = partnerContributions(lab, domain, identity);
-  const shown = partnerStatuses.filter((s) => !["In Development", "Available in Aura"].includes(s));
+  const shown = partnerStatuses;
   return (
     <>
       <PageHeader
@@ -644,8 +644,8 @@ export function ProgressPage() {
         ))}
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
-        “In Development” and “Available in Aura” arrive with the Phase 3 release handoff and are not
-        shown yet.
+        Downstream “In Development” and “Available in Aura” updates are explicitly simulated and
+        published only to authorized organizations.
       </p>
       <DataTable
         columns={["Contribution", "Program", "Status"]}

@@ -1,20 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DeferredPage } from "@/components/studio/administration";
+import { GraduationPage } from "@/components/studio/graduation";
 import { routeHead } from "@/components/studio/shared";
 export const Route = createFileRoute("/graduation")({
+  validateSearch: (input: Record<string, unknown>): { id?: string } =>
+    typeof input["id"] === "string" ? { id: input["id"] } : {},
   head: () =>
     routeHead(
       "Graduation",
-      "Engineering handoff and graduation will advance the same authoritative entity IDs after the required future gates.",
+      "Context-specific evaluation readiness, engineering handoffs and simulated implementation progress.",
     ),
   component: Page,
 });
 function Page() {
-  return (
-    <DeferredPage
-      title="Graduation"
-      phase={4}
-      description="Engineering handoff and graduation will advance the same authoritative entity IDs after the required future gates."
-    />
-  );
+  const search = Route.useSearch();
+  return <GraduationPage initialId={search.id ?? ""} />;
 }

@@ -113,3 +113,40 @@ Browser-only persistence (key `aurumi-phase2-lab-v1`) remains a reference limita
 
 ## Out of scope
 Live connectors, production data or authentication, Aura runtime, Langfuse, Golden datasets or cases, graduation, release publication, and "In Development" or "Available in Aura" progress (Phase 3).
+
+
+---
+
+# Phase 3 — Evaluation and Engineering Graduation
+
+## Baseline and scope
+Implemented on synchronized main `e4f5466`, containing accepted Phase 2 corrections `a9bdc31` through PR #1. No accepted corrections were reverted. Development stops after Phase 3.
+
+## Implemented functionality
+- `/evaluation`: separate **MockEvaluationService** owns authoritative Golden Case and Dataset IDs. Search, details, Draft creation, multi-dataset association, review, independent internal approval, versioned expected-outcome revisions, supersession and archive are available. Five named Financial Intelligence datasets and nine small unverified Draft pilot/edge references are seeded only when the Evaluation store is first introduced.
+- **Create Golden Case** appears in Workbench, current answer validation, Demand detail and Graduation readiness. The review form preserves exact experiment/revision, fixture/version, supporting fixtures, environment, input, parameters, reference date, component associations, assumptions, limitations and validation IDs. Human review is mandatory; a different authorized internal reviewer must provide independent verification evidence before approval. Partner acceptance never makes a case Golden.
+- `/graduation`: Not Ready, Ready for Handoff, Handoff Drafts, Submitted, Accepted by Engineering, In Development, Released and Returned for Clarification. Readiness requires current marked validation with no blockers, defined requirement/outcome/context/destination, applicable authoritative component associations, and approved Golden evidence for the exact current revision and fixture. Unrelated, Draft, superseded or archived evidence cannot satisfy the gate.
+- Internal immutable **engineering packages** retain sanitized submission references, Programs, authoritative AI IDs, exact experiment/revision/validation/Golden Case versions, data and functionality dependencies, limitations, creator, date and destination. Stale drafts/submitted evidence are rejected rather than silently rewritten. Destinations are AI Studio, DevHarmony or Both, with explicit sequencing for Both. A Specification Gap routes to DevHarmony without falsely graduating an AI solution.
+- **MockHandoffService** distinguishes submission from acceptance, records downstream IDs, preserves failed drafts, exposes retry, and deduplicates stable request IDs. Accepted solution handoffs initiate development through AIStudioService without recreating AI entities or downgrading global or connector Published implementations. All downstream development/release updates are explicitly simulated; no production publication API exists.
+- Graduation is **implementation-context-specific**. Accepted contexts leave the active consolidated-demand discovery queue while other targeted contexts remain active. Pending/cancelled second handoffs do not revoke prior graduation. Returned contexts re-enter discovery. Archive retains original Demand/submission references, experiments, revisions, validation, Golden evidence, handoff snapshots and simulated release history.
+- **Partner progress** uses the accepted lab service projection. Explicit publication requires program membership, exact revision sharing and evidence access. Development/release remain invisible before publication; private contributions and decisions, engineering notes, unshared evidence and the full Evaluation catalogue are not exposed. Incompatible publications are withdrawn on return/cancellation without exposing unpublished replacement statuses. Own contributions remain accessible after graduation.
+- Overview includes validated contexts, graduation-ready contexts, Draft/approved Golden Cases, outstanding handoffs, graduated contexts, returned requirements and simulated released capabilities. AI and Evaluation counts use their service interfaces; service errors are explicit. Source-evidence links connect Demand, submission, experiment/revision, validation, Golden Case, handoff and archive.
+
+## Acceptance and quality results
+- **89 tests pass** across nine test files: all **56 accepted Phase 1/2 tests** plus **33 Phase 3 acceptance/regression tests**.
+- **AC-28–AC-45** are covered, including AC-44 in the browser-persistence regression suite. Additional coverage checks independent-review permissions, immutable approved outcomes, stale packages at submission and acceptance, linked Business Skills, withdrawn progress, subsequent handoff behavior, workflow cases without Intents, sequencing, malformed storage and atomic transaction rollback.
+- ESLint passes with **0 errors and the same 9 existing warnings**.
+- The platform's automatic TypeScript/production-build check reports **build OK**. Manual builds/typechecks were not run in this sandbox; the unchanged GitHub workflow runs tests, type checking, lint and production build.
+- Live browser verification: created a reviewed Draft from DEM-P02 Tally; associated two datasets; switched to a different internal reviewer; independently approved; saved/submitted a handoff; simulated service failure and retried; simulated acceptance, development and release; published authorized partner progress; traced retained Archive history; confirmed QuickBooks kept the Demand active. Partner contribution linking, Available in Aura read-back after reload, other-organization isolation and blocked internal Evaluation access passed. Desktop (1123×808) and phone (390×844) page/form checks passed without page runtime errors.
+
+## Architectural conformance and migration
+INV-01–INV-18 remain intact. INV-19–INV-27 are implemented through separate Evaluation ownership, exact-source case references, independent verification, immutable AI IDs/Published coverage, current-validation/evaluation gates, context-specific handoffs, retained archive evidence and authorized partner projection.
+
+Phase 3 adds separate browser keys (`aurumi-phase3-v1`, `aurumi-evaluation-mock-v1`, `aurumi-engineering-mock-v1`) without resetting Programs, Demands, submissions, AI IDs, Lab version 3, environments, revision history, feedback, validation marks or sharing/publication permissions. Existing Evaluation records are not reseeded on reload. Invalid Phase 3 storage is reported and left untouched. Regression tests compare the entire accepted stored Lab and domain before and after upgrade/reload. The accepted versioned AI connector-demo restoration is unchanged.
+
+## Limitations and remaining verification
+All data and identities remain synthetic; browser storage is local, not shared or production-authorized. No live accounting, Aura runtime, evaluation execution engine, Langfuse, full dataset administration or DevHarmony authoring was added. Edge cases are explicitly Draft scenario specifications, not executed ground truth. Actual independent financial verification remains the reviewer's responsibility.
+
+**Remote GitHub Actions green status cannot be independently observed from this environment.** The existing quality workflow is retained without suppressed failures. Platform-managed synchronization saves the commits; remote execution status remains unverified. This is the outstanding completion verification, not a claim of green CI.
+
+Deferred non-blocking work: existing mobile topbar overflow outside this Phase 3 scope; real integrations, shared storage and production authentication/authorization remain explicitly out of scope. No subsequent phase was started.

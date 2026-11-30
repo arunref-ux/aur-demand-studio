@@ -39,7 +39,8 @@ const nav = [
   { name: "Test Environments", path: "/test-environments", icon: Server, phase: "" },
   { name: "Question Catalogue", path: "/catalogue", icon: BookOpen, phase: "" },
   { name: "Validations", path: "/validations", icon: BadgeCheck, phase: "" },
-  { name: "Graduation", path: "/graduation", icon: GraduationCap, phase: "P4" },
+  { name: "Golden Cases", path: "/evaluation", icon: ClipboardCheck, phase: "" },
+  { name: "Graduation", path: "/graduation", icon: GraduationCap, phase: "" },
   { name: "Archive", path: "/archive", icon: Archive, phase: "" },
 ] as const;
 const partnerNav = [
@@ -278,7 +279,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
       </div>
       <Modal title="Reference environment" open={help} onClose={() => setHelp(false)}>
         <p className="text-sm leading-7 text-muted-foreground">
-          Aurumi Demand Studio is a Phase 2 functional engineering reference. All identities and
+          Aurumi Demand Studio is a Phase 3 functional engineering reference. All identities and
           business data are synthetic. AI Studio, DevHarmony and Aura are mock services, not
           connected external systems. Changes are saved in this browser only. Production
           authentication and partner isolation are not implemented.

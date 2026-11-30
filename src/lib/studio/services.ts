@@ -17,6 +17,7 @@ export interface AIStudioService {
   lifecycle(id: string): string;
   coverage(id: string): Record<string, string>;
   explore(id: string, connector: string): void;
+  beginDevelopment(id: string, connector: string): void;
 }
 export class MockAIStudioService implements AIStudioService {
   constructor(private repository: Repository) {}
@@ -111,6 +112,15 @@ export class MockAIStudioService implements AIStudioService {
     this.check();
     return { ...this.repository.entities.find((x) => x.id === entityId)?.coverage };
   }
+  beginDevelopment(entityId: string, connector: string) {
+    this.check();
+    const entity = this.repository.entities.find((e) => e.id === entityId);
+    if (!entity) throw new Error("AI entity not found.");
+    if (!connector.trim()) throw new Error("Implementation context required.");
+    if (!["Intents", "Business Skills"].includes(entity.kind)) return;
+    if (entity.coverage[connector] !== "Published") entity.coverage[connector] = "In Development";
+    if (entity.status !== "Published") entity.status = "In Development";
+  }
   explore(entityId: string, connector: string) {
     this.check();
     const entity = this.repository.entities.find((e) => e.id === entityId && e.kind === "Intents");
@@ -177,9 +187,7 @@ export const mockAuraFirehose: AuraFirehoseService = {
       }),
     ),
 };
-export interface EvaluationService {
-  readonly phase: 3;
-}
+export type { EvaluationService } from "./evaluation";
 export type { ExperimentationService } from "./lab";
 export function duplicates(name: string, entities: Entity[]) {
   const words: string[] = name.toLowerCase().match(/\w+/g) ?? [];

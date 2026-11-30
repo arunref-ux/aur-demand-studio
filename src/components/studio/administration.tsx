@@ -15,9 +15,18 @@ import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/studio/store";
 import { people } from "@/lib/studio/model";
 import { mockDevHarmony } from "@/lib/studio/services";
+import { GraduatedArchive } from "./graduation";
 import { Badge, Empty, PageHeader, Panel, Tabs } from "./shared";
 export function AdministrationPage() {
-  const { domain, unavailable, setUnavailable } = useStudio();
+  const {
+    domain,
+    unavailable,
+    setUnavailable,
+    evaluationUnavailable,
+    engineeringUnavailable,
+    setEvaluationUnavailable,
+    setEngineeringUnavailable,
+  } = useStudio();
   const [tab, setTab] = useState("Integrations");
   return (
     <>
@@ -64,8 +73,12 @@ export function AdministrationPage() {
                     ["AI Studio", "Topics, Intents, Utterances and Business Skills"],
                     ["DevHarmony", "Read-only application, connector and permission references"],
                     ["Aura Firehose", "Synthetic question intake with source attribution"],
-                    ["Experimentation", "Phase 2 contract placeholder"],
-                    ["Evaluation", "Phase 3 contract placeholder"],
+                    ["Experimentation", "Synthetic experiment runs and revision history"],
+                    ["Evaluation", "Authoritative mock Golden Cases and Golden Datasets"],
+                    [
+                      "Engineering handoff",
+                      "Mock AI Studio / DevHarmony submission and downstream statuses",
+                    ],
                   ].map(([name, purpose]) => (
                     <tr key={name}>
                       <td className="font-medium">
@@ -78,37 +91,47 @@ export function AdministrationPage() {
                       <td>
                         <Badge
                           tone={
-                            name === "AI Studio" && unavailable
+                            (name === "AI Studio" && unavailable) ||
+                            (name === "Evaluation" && evaluationUnavailable) ||
+                            (name === "Engineering handoff" && engineeringUnavailable)
                               ? "red"
-                              : name === "Evaluation" || name === "Experimentation"
-                                ? ""
-                                : "green"
+                              : "green"
                           }
                         >
-                          {name === "AI Studio" && unavailable
+                          {(name === "AI Studio" && unavailable) ||
+                          (name === "Evaluation" && evaluationUnavailable) ||
+                          (name === "Engineering handoff" && engineeringUnavailable)
                             ? "Unavailable"
-                            : name === "Evaluation" || name === "Experimentation"
-                              ? "Deferred"
-                              : "Mock · Available"}
+                            : "Mock · Available"}
                         </Badge>
                       </td>
                       <td>
-                        {name === "AI Studio" ? (
+                        {["AI Studio", "Evaluation", "Engineering handoff"].includes(name ?? "") ? (
                           <label className="flex items-center gap-2 text-xs">
                             <input
                               type="checkbox"
                               role="switch"
-                              aria-label="Simulate AI Studio unavailability"
-                              checked={unavailable}
-                              onChange={(e) => setUnavailable(e.target.checked)}
+                              aria-label={`Simulate ${name} unavailability`}
+                              checked={
+                                name === "AI Studio"
+                                  ? unavailable
+                                  : name === "Evaluation"
+                                    ? evaluationUnavailable
+                                    : engineeringUnavailable
+                              }
+                              onChange={(e) =>
+                                (name === "AI Studio"
+                                  ? setUnavailable
+                                  : name === "Evaluation"
+                                    ? setEvaluationUnavailable
+                                    : setEngineeringUnavailable)(e.target.checked)
+                              }
                             />
                             Simulate unavailability
                           </label>
                         ) : (
                           <span className="text-muted-foreground">
-                            {name === "Evaluation" || name === "Experimentation"
-                              ? "Not implemented"
-                              : "Read-only mock configuration"}
+                            {"Read-only mock configuration"}
                           </span>
                         )}
                       </td>
@@ -170,7 +193,7 @@ export function AdministrationPage() {
       {tab === "Partner organizations" && (
         <Panel
           title="Illustrative partner organizations"
-          description="Partner workspace and isolation are deferred to Phase 2."
+          description="Synthetic partner workspace; production authentication is not implemented."
         >
           <table className="data-table">
             <thead>
@@ -239,8 +262,8 @@ export function AdministrationPage() {
                 "Authentication",
                 "Synthetic internal identity; production authentication is not implemented",
               ],
-              ["Partner isolation", "Deferred to Phase 2"],
-              ["Version", "1.0 · Phase 1"],
+              ["Partner isolation", "Service-layer demo projections; not production authorization"],
+              ["Version", "1.0 · Phase 3"],
               ["AI entity repository", "Logically separated external-service mock"],
               ["Source catalogue", "30 intents, 10 topics; 100-question catalogue import deferred"],
             ].map(([k, v]) => (
@@ -303,6 +326,9 @@ export function ArchivePage() {
         title="Archive"
         description="Retained historical records. Original evidence is never deleted by consolidation."
       />
+      <div className="mb-6">
+        <GraduatedArchive />
+      </div>
       <Panel title="Archived records" action={<Badge>{rows.length} records</Badge>}>
         {rows.length ? (
           <table className="data-table">

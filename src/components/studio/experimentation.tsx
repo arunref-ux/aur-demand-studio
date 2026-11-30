@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Play, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,10 +24,20 @@ import {
 import { Badge, Empty, Field, Modal, PageHeader, Panel, Select, Tabs } from "./shared";
 import { DataTable, Facts, ResultView, errorText } from "./lab-ui";
 
-export function ExperimentationPage() {
+import { GoldenCaseAction } from "./golden-cases";
+export function ExperimentationPage({
+  initialId = "",
+  initialRevision = "",
+}: {
+  initialId?: string;
+  initialRevision?: string;
+}) {
   const { lab } = useStudio();
-  const [selected, setSelected] = useState(lab.experiments[0]?.id ?? "");
+  const [selected, setSelected] = useState(initialId || lab.experiments[0]?.id || "");
   const [create, setCreate] = useState(false);
+  useEffect(() => {
+    if (initialId) setSelected(initialId);
+  }, [initialId]);
   const exp = lab.experiments.find((e) => e.id === selected);
   return (
     <>
@@ -74,17 +84,27 @@ export function ExperimentationPage() {
         />
       </Panel>
       <div className="mt-6">
-        {exp ? <Workbench key={exp.id} exp={exp} /> : <Empty title="No experiment selected" />}
+        {exp ? (
+          <Workbench key={exp.id} exp={exp} initialRevision={initialRevision} />
+        ) : (
+          <Empty title="No experiment selected" />
+        )}
       </div>
       <NewExperiment open={create} onClose={() => setCreate(false)} onCreated={setSelected} />
     </>
   );
 }
 
-function Workbench({ exp }: { exp: Experiment }) {
+function Workbench({ exp, initialRevision }: { exp: Experiment; initialRevision: string }) {
   const { domain, lab, ai, unavailable, transact, identity } = useStudio();
   const [tab, setTab] = useState("Response");
-  const [revision, setRevision] = useState(exp.runs.at(-1)?.id ?? "");
+  const [revision, setRevision] = useState(initialRevision || exp.runs.at(-1)?.id || "");
+  useEffect(() => {
+    if (initialRevision) {
+      setRevision(initialRevision);
+      setTab("Response");
+    }
+  }, [initialRevision]);
   const [error, setError] = useState("");
   const demand = domain.demands.find((d) => d.id === exp.demandId);
   const run = exp.runs.find((r) => r.id === revision) ?? exp.runs.at(-1);
@@ -115,7 +135,12 @@ function Workbench({ exp }: { exp: Experiment }) {
     <Panel
       title={`Workbench · ${exp.id}`}
       description={`${exp.question} · ${exp.environmentId} (${exp.fixtureId} v${exp.fixtureVersion})`}
-      action={<Badge>{exp.status}</Badge>}
+      action={
+        <div className="flex flex-wrap gap-2">
+          <Badge>{exp.status}</Badge>
+          <GoldenCaseAction experimentId={exp.id} revisionId={run?.id ?? ""} />
+        </div>
+      }
     >
       <div className="grid gap-5 p-5">
         <Tabs
@@ -531,7 +556,7 @@ export function ValidationForm({
   onError: (m: string) => void;
 }) {
   const { transact, identity } = useStudio();
-  const [dimension, setDimension] = useState(dimensions[0]!);
+  const [dimension, setDimension] = useState(dimensions[0] ?? "Business validation");
   const [decision, setDecision] = useState("Accepted");
   const [comments, setComments] = useState("");
   const [justification, setJustification] = useState("");

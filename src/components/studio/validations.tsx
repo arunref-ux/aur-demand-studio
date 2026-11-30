@@ -7,6 +7,7 @@ import { contexts, contextStatus, markValidated, orgName } from "@/lib/studio/la
 import { Badge, PageHeader, Panel } from "./shared";
 import { DataTable, errorText } from "./lab-ui";
 
+import { GoldenCaseAction } from "./golden-cases";
 export function ValidationsPage() {
   const { domain, lab, transact, identity } = useStudio();
   const [error, setError] = useState("");
@@ -19,13 +20,13 @@ export function ValidationsPage() {
     <>
       <PageHeader
         title="Validations"
-        description="Business, data and technical validation per implementation context. Phase 2 ends at validation readiness."
+        description="Business, data and technical validation per implementation context. Evaluation and graduation use the effective current validation status."
       />
       <div className="reference-banner">
         <span>
           Validation progress here is separate from production implementation maturity owned by AI
-          Studio. A Validated context is eligible for later graduation; graduation itself is not
-          available in Phase 2.
+          Studio. A Validated context also requires applicable approved Golden evidence before
+          engineering handoff.
         </span>
       </div>
       {error && <div className="inline-error mb-4">{error}</div>}
@@ -40,7 +41,16 @@ export function ValidationsPage() {
               description={`${done} of ${rows.length} implementation contexts validated`}
             >
               <DataTable
-                columns={["Context", "Revision", "Business", "Data", "Technical", "Status", ""]}
+                columns={[
+                  "Context",
+                  "Revision",
+                  "Business",
+                  "Data",
+                  "Technical",
+                  "Status",
+                  "Golden evidence",
+                  "",
+                ]}
                 rows={rows.map((c) => [
                   c.context,
                   c.s.revisionId || "No completed run",

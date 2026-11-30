@@ -34,7 +34,7 @@ use the editor.
 - Expose only the AI service and availability to screens, not its repository; dashboard discovery counts must respect service failures.
 - Apply versioned synthetic connector-demo restoration inside the mock adapter once, so existing browser references gain the demo without resetting subsequent exploration.
 - Persist the synthetic reference in browser storage after hydration because Cloud was declined; do not represent this as shared storage or production authorization.
-- Keep demand lifecycle transitions to discovery stages; Phase 2 adds validation readiness only, while graduation, Golden Cases and release stay unavailable.
+- Keep global Demand status in discovery stages; Phase 3 tracks graduation and simulated releases per targeted implementation context, so one connector never graduates another.
 - Run all experimentation (internal Workbench and partner Explore) through the single ExperimentationService in src/lib/studio/lab.ts so environment authorization and revision history hold everywhere.
 - Enforce partner visibility in lab.ts partner* functions that return partner-facing DTOs; screens never filter internal records themselves, because hiding navigation is not access control.
 - Store fixture datasets once in fixtures.ts and reference them by ID and version; experiments record versions instead of copying data.
@@ -43,3 +43,10 @@ use the editor.
 - Partner access to experiments goes through canOrgView in lab.ts (deny by default): Partner Private is origin-org only; Program Shared needs publishReview (curated question for private-origin work), membership and evidence-environment access, so sharing never leaks private wording.
 - A change of accounting source connector is a new Experiment under the same Demand, never a revision, so connector attribution and validation history stay intact.
 - Current Validated status requires the revision mark plus zero current blockers; methods must match the Demand (compatibleMethods) in both create and rerun.
+
+- Keep Golden Cases and Datasets in the separate mock Evaluation adapter and expose EvaluationService only; Demand Studio stores authoritative references, not another catalogue.
+- Apply Phase 3 transactions atomically across domain, lab and mock adapters so failed engineering acceptance cannot partially mutate AI lifecycle.
+- Persist Phase 3 under additive browser keys without changing the accepted Lab version or resetting prior records; preserve revision-specific publication permissions.
+- Freeze engineering evidence at draft creation and reject stale evidence at submission; submitted packages are never rewritten, and downstream acceptance is separate from submission.
+- Require a different authorized internal reviewer with independent verification evidence before Golden approval; changed expected outcomes create a new Draft revision.
+- Publish downstream partner progress explicitly through the lab service projection after checking revision and evidence access; never expose engineering packages or Evaluation catalogues.

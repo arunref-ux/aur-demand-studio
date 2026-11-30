@@ -239,7 +239,7 @@ export function Footer() {
         Aurumi Demand Studio <span className="mx-2">/</span> Functional engineering reference
       </span>
       <span>
-        Phase 2 <span className="mx-2">·</span> Synthetic data only <span className="mx-2">·</span>{" "}
+        Phase 3 <span className="mx-2">·</span> Synthetic data only <span className="mx-2">·</span>{" "}
         v1.0
       </span>
     </footer>

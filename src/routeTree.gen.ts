@@ -15,6 +15,7 @@ import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as CatalogueRouteImport } from './routes/catalogue'
 import { Route as DemandsRouteImport } from './routes/demands'
 import { Route as DiscoveryRouteImport } from './routes/discovery'
+import { Route as EvaluationRouteImport } from './routes/evaluation'
 import { Route as ExperimentationRouteImport } from './routes/experimentation'
 import { Route as GraduationRouteImport } from './routes/graduation'
 import { Route as InboxRouteImport } from './routes/inbox'
@@ -56,6 +57,11 @@ const DemandsRoute = DemandsRouteImport.update({
 const DiscoveryRoute = DiscoveryRouteImport.update({
   id: '/discovery',
   path: '/discovery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EvaluationRoute = EvaluationRouteImport.update({
+  id: '/evaluation',
+  path: '/evaluation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExperimentationRoute = ExperimentationRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/catalogue': typeof CatalogueRoute
   '/demands': typeof DemandsRoute
   '/discovery': typeof DiscoveryRoute
+  '/evaluation': typeof EvaluationRoute
   '/experimentation': typeof ExperimentationRoute
   '/graduation': typeof GraduationRoute
   '/inbox': typeof InboxRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/catalogue': typeof CatalogueRoute
   '/demands': typeof DemandsRoute
   '/discovery': typeof DiscoveryRoute
+  '/evaluation': typeof EvaluationRoute
   '/experimentation': typeof ExperimentationRoute
   '/graduation': typeof GraduationRoute
   '/inbox': typeof InboxRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/catalogue': typeof CatalogueRoute
   '/demands': typeof DemandsRoute
   '/discovery': typeof DiscoveryRoute
+  '/evaluation': typeof EvaluationRoute
   '/experimentation': typeof ExperimentationRoute
   '/graduation': typeof GraduationRoute
   '/inbox': typeof InboxRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/catalogue'
     | '/demands'
     | '/discovery'
+    | '/evaluation'
     | '/experimentation'
     | '/graduation'
     | '/inbox'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/catalogue'
     | '/demands'
     | '/discovery'
+    | '/evaluation'
     | '/experimentation'
     | '/graduation'
     | '/inbox'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/catalogue'
     | '/demands'
     | '/discovery'
+    | '/evaluation'
     | '/experimentation'
     | '/graduation'
     | '/inbox'
@@ -250,6 +262,7 @@ export interface RootRouteChildren {
   CatalogueRoute: typeof CatalogueRoute
   DemandsRoute: typeof DemandsRoute
   DiscoveryRoute: typeof DiscoveryRoute
+  EvaluationRoute: typeof EvaluationRoute
   ExperimentationRoute: typeof ExperimentationRoute
   GraduationRoute: typeof GraduationRoute
   InboxRoute: typeof InboxRoute
@@ -306,6 +319,13 @@ declare module '@tanstack/react-router' {
       path: '/discovery'
       fullPath: '/discovery'
       preLoaderRoute: typeof DiscoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/evaluation': {
+      id: '/evaluation'
+      path: '/evaluation'
+      fullPath: '/evaluation'
+      preLoaderRoute: typeof EvaluationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/experimentation': {
@@ -402,6 +422,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogueRoute: CatalogueRoute,
   DemandsRoute: DemandsRoute,
   DiscoveryRoute: DiscoveryRoute,
+  EvaluationRoute: EvaluationRoute,
   ExperimentationRoute: ExperimentationRoute,
   GraduationRoute: GraduationRoute,
   InboxRoute: InboxRoute,
