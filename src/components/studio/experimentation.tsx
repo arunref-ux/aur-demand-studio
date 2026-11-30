@@ -6,7 +6,10 @@ import { useStudio } from "@/lib/studio/store";
 import {
   MockExperimentationService,
   addFeedback,
+  assignReview,
+  compatibleMethods,
   contextStatus,
+  publishReview,
   decisions,
   dimensions,
   feedbackTypes,
@@ -271,6 +274,7 @@ function Workbench({ exp }: { exp: Experiment }) {
                 onError={setError}
               />
             )}
+            <ShareReview exp={exp} act={act} />
             <div className="flex flex-wrap gap-2">
               <span className="text-[11px] text-muted-foreground">Share for partner review:</span>
               {organizations
@@ -283,11 +287,7 @@ function Workbench({ exp }: { exp: Experiment }) {
                     disabled={exp.assignedOrgIds.includes(o.id) || identity.kind !== "internal"}
                     onClick={() =>
                       act(
-                        () =>
-                          transact(({ lab }) => {
-                            const target = lab.experiments.find((x) => x.id === exp.id)!;
-                            target.assignedOrgIds = [...new Set([...target.assignedOrgIds, o.id])];
-                          }),
+                        () => transact(({ lab }) => assignReview(lab, identity, exp.id, o.id)),
                         `Assigned to ${o.name} for review`,
                       )
                     }
@@ -353,7 +353,7 @@ function Configuration({
           <Select
             label="Experimental method"
             value={methodId}
-            options={methods.map((m) => m.id)}
+            options={compatibleMethods(exp.demandId).map((m) => m.id)}
             onChange={setMethodId}
           />
         </Field>
@@ -629,8 +629,7 @@ function NewExperiment({
             options={domain.demands.map((d) => d.id)}
             onChange={(v) => {
               setDemandId(v);
-              const m = methods.find((x) => x.demandId === v);
-              if (m) setMethodId(m.id);
+              setMethodId(compatibleMethods(v)[0]?.id ?? "");
             }}
           />
         </Field>
@@ -646,7 +645,7 @@ function NewExperiment({
           <Select
             label="Approved experimental method"
             value={methodId}
-            options={methods.map((m) => m.id)}
+            options={compatibleMethods(demandId).map((m) => m.id)}
             onChange={setMethodId}
           />
         </Field>
@@ -682,6 +681,12 @@ function NewExperiment({
         {methodName(methodId)} · environment status:{" "}
         {lab.environments.find((e) => e.id === environmentId)?.status}
       </p>
+      {!compatibleMethods(demandId).length && (
+        <div className="inline-error">
+          Unsupported: no approved experimental method addresses {demandId}. No answer can be
+          generated for it.
+        </div>
+      )}
       {error && <div className="inline-error">{error}</div>}
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onClose}>
@@ -693,5 +698,47 @@ function NewExperiment({
         </Button>
       </div>
     </Modal>
+  );
+}
+
+function ShareReview({ exp, act }: { exp: Experiment; act: (fn: () => void, ok: string) => void }) {
+  const { transact, identity } = useStudio();
+  const [curated, setCurated] = useState(exp.sharedQuestion);
+  if (identity.kind !== "internal") return null;
+  return (
+    <div className="grid gap-2">
+      <p className="text-[11px] text-muted-foreground">
+        Review visibility: <Badge>{exp.visibility}</Badge>
+        {exp.originOrgId
+          ? ` · originates from a private ${orgName(exp.originOrgId)} contribution`
+          : ""}
+      </p>
+      {exp.visibility !== "Program Shared" && (
+        <div className="flex flex-wrap items-end gap-2">
+          {exp.originOrgId && (
+            <input
+              className="studio-input min-w-0 flex-1"
+              aria-label="Curated question for program review"
+              placeholder="Curated question shown to other organizations"
+              value={curated}
+              onChange={(e) => setCurated(e.target.value)}
+            />
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              act(
+                () => transact(({ lab }) => publishReview(lab, identity, exp.id, curated)),
+                `${exp.id} published for program review`,
+              )
+            }
+          >
+            <Share2 />
+            Publish for program review
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

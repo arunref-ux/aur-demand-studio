@@ -40,3 +40,6 @@ use the editor.
 - Store fixture datasets once in fixtures.ts and reference them by ID and version; experiments record versions instead of copying data.
 - Keep validation records append-only and scoped to an answer revision plus connector context, so a new revision never inherits earlier approval.
 - Reference partner role permissions through the mock DevHarmony contract (permits), not a local permission table.
+- Partner access to experiments goes through canOrgView in lab.ts (deny by default): Partner Private is origin-org only; Program Shared needs publishReview (curated question for private-origin work), membership and evidence-environment access, so sharing never leaks private wording.
+- A change of accounting source connector is a new Experiment under the same Demand, never a revision, so connector attribution and validation history stay intact.
+- Current Validated status requires the revision mark plus zero current blockers; methods must match the Demand (compatibleMethods) in both create and rerun.

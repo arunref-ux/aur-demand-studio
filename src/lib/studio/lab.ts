@@ -150,6 +150,27 @@ export const methods: Method[] = [
   },
 ];
 export const methodName = (m: string) => methods.find((x) => x.id === m)?.name ?? m;
+/** A method is applicable only to the business outcome (Demand) it was approved for. */
+export function compatibleMethods(demandId: string) {
+  return methods.filter((m) => m.demandId === demandId);
+}
+export function methodCompatibility(demandId: string, methodId: string) {
+  const method = methods.find((m) => m.id === methodId);
+  if (!compatibleMethods(demandId).length)
+    return `Unsupported: no approved experimental method addresses ${demandId}. No answer was generated.`;
+  if (!method) return "Select an approved experimental method.";
+  if (method.demandId !== demandId)
+    return `Unsupported: ${method.name} does not address the business outcome of ${demandId}.`;
+  return "";
+}
+/** Workflow methods need the simulated workspace; data methods need accounting records. */
+function environmentFits(method: Method, e: TestEnvironment) {
+  if (method.workflow && e.type !== "Simulated Workflow Environment")
+    return `${method.name} requires the simulated Aurumi Tasks environment.`;
+  if (!method.workflow && !fixtures[e.fixtureId])
+    return `${e.id} does not hold the accounting records required by ${method.name}.`;
+  return "";
+}
 // Deterministic keyword routing for Explore with Aura; no language model is involved.
 export function routeQuestion(question: string): string {
   const q = question.toLowerCase();
@@ -211,6 +232,12 @@ export interface Experiment {
   limitations: string[];
   assignedOrgIds: string[];
   internalNotes: string;
+  /** Internal, Partner Private (originating org only) or Program Shared (explicitly published). */
+  visibility: string;
+  /** Partner organization whose private contribution or exploration produced this experiment. */
+  originOrgId: string;
+  /** Curated wording shown to organizations other than the origin once published. */
+  sharedQuestion: string;
 }
 export const feedbackTypes = [
   "Satisfactory",
@@ -452,6 +479,8 @@ export interface NewExperiment {
   programId?: string;
   intentId?: string;
   skillId?: string;
+  /** Set when an internal experiment investigates a partner-private contribution. */
+  originOrgId?: string;
 }
 export interface ExperimentationService {
   readonly phase: 2;
@@ -493,25 +522,35 @@ export class MockExperimentationService implements ExperimentationService {
     }
     return "";
   }
+  /** Supporting accounting source for workflow runs: must be approved, available and authorized. */
+  private sourceFor(sourceId: string, actor: Identity, programId: string) {
+    const source = this.lab.environments.find((x) => x.id === sourceId);
+    if (!source) throw new Error("Select a source accounting environment for the tasks.");
+    if (source.type === "Simulated Workflow Environment" || !fixtures[source.fixtureId])
+      throw new Error(`${source.id} is not an accounting source environment.`);
+    const denySource = this.authorize(source.id, actor, programId);
+    if (denySource) throw new Error(`Source environment denied: ${denySource}`);
+    return source;
+  }
   create(actor: Identity, input: NewExperiment) {
     const demand = this.domain.demands.find((d) => d.id === input.demandId);
     if (!demand) throw new Error("Demand not found.");
     if (!input.question.trim()) throw new Error("Enter the question being investigated.");
-    const method = methods.find((m) => m.id === input.methodId);
-    if (!method) throw new Error("Select an approved experimental method.");
+    const incompatible = methodCompatibility(demand.id, input.methodId);
+    if (incompatible) throw new Error(incompatible);
+    const method = methods.find((m) => m.id === input.methodId)!;
     const programId = input.programId ?? demand.programIds[0] ?? "";
     const denied = this.authorize(input.environmentId, actor, programId);
     if (denied) throw new Error(`Experiment denied: ${denied}`);
     const e = this.lab.environments.find((x) => x.id === input.environmentId)!;
+    const fit = environmentFits(method, e);
+    if (fit) throw new Error(`Experiment denied: ${fit}`);
     const parameters = { ...input.parameters };
+    if (!method.workflow) delete parameters["sourceEnvironmentId"];
     let context = e.connectors[0] ?? "";
     const connectorsUsed = [...e.connectors];
     if (method.workflow) {
-      const sourceId = parameters["sourceEnvironmentId"] ?? "";
-      const source = this.lab.environments.find((x) => x.id === sourceId);
-      if (!source) throw new Error("Select a source accounting environment for the tasks.");
-      const denySource = this.authorize(source.id, actor, programId);
-      if (denySource) throw new Error(`Experiment denied: ${denySource}`);
+      const source = this.sourceFor(parameters["sourceEnvironmentId"] ?? "", actor, programId);
       context = source.connectors[0] ?? context;
       connectorsUsed.unshift(...source.connectors);
     }
@@ -539,6 +578,9 @@ export class MockExperimentationService implements ExperimentationService {
       limitations: [...e.limitations],
       assignedOrgIds: actor.kind === "partner" ? [actor.orgId] : [],
       internalNotes: "",
+      visibility: actor.kind === "partner" ? "Partner Private" : "Internal",
+      originOrgId: actor.kind === "partner" ? actor.orgId : (input.originOrgId ?? ""),
+      sharedQuestion: "",
     };
     this.lab.experiments.unshift(experiment);
     return experiment;
@@ -552,15 +594,26 @@ export class MockExperimentationService implements ExperimentationService {
     if (!exp) throw new Error("Experiment not found.");
     if (exp.runs.length && actor.kind === "partner")
       throw new Error("Only Aurumi personnel can create revised answers. Request an improvement.");
-    if (actor.kind === "partner" && !exp.assignedOrgIds.includes(actor.orgId))
+    if (actor.kind === "partner" && !canOrgView(this.lab, actor.orgId, exp))
       throw new Error("This experiment is not assigned to your organization.");
     const denied = this.authorize(exp.environmentId, actor, exp.programId);
     if (denied) throw new Error(`Execution denied: ${denied}`);
     const methodId = changes.methodId ?? exp.methodId;
-    if (!methods.some((m) => m.id === methodId))
-      throw new Error("Select an approved experimental method.");
+    const incompatible = methodCompatibility(exp.demandId, methodId);
+    if (incompatible) throw new Error(incompatible);
+    const method = methods.find((m) => m.id === methodId)!;
     const parameters = { ...exp.parameters, ...changes.parameters };
+    if (!method.workflow) delete parameters["sourceEnvironmentId"];
     const e = this.lab.environments.find((x) => x.id === exp.environmentId)!;
+    const fit = environmentFits(method, e);
+    if (fit) throw new Error(`Execution denied: ${fit}`);
+    if (method.workflow) {
+      const source = this.sourceFor(parameters["sourceEnvironmentId"] ?? "", actor, exp.programId);
+      if ((source.connectors[0] ?? "") !== exp.context)
+        throw new Error(
+          `The source connector would change from ${exp.context} to ${source.connectors[0]}. Create a new experiment under ${exp.demandId} for that connector instead of a revision.`,
+        );
+    }
     exp.status = "Running";
     const { result, related } = execute(methodId, e, parameters, this.lab);
     const run: Run = {
@@ -944,7 +997,7 @@ export function addFeedback(
   if (!feedbackTypes.includes(input.type)) throw new Error("Choose a feedback type.");
   if (actor.kind === "partner") {
     if (!permits(actor, "feedback.submit")) throw new Error("Your role cannot submit feedback.");
-    if (!exp.assignedOrgIds.includes(actor.orgId))
+    if (!canOrgView(lab, actor.orgId, exp))
       throw new Error("This experiment is not assigned to your organization.");
   }
   const f: Feedback = {
@@ -970,7 +1023,10 @@ export function contextKey(demandId: string, context: string) {
 }
 export function applicableRun(lab: Lab, demandId: string, context: string) {
   const runs = lab.experiments
-    .filter((e) => e.demandId === demandId && e.context === context)
+    // Private partner explorations are not validation candidates until Aurumi publishes them.
+    .filter(
+      (e) => e.demandId === demandId && e.context === context && e.visibility !== "Partner Private",
+    )
     .flatMap((e) => e.runs.map((r) => ({ experiment: e, run: r })))
     .filter((x) => x.run.status === "Completed")
     .sort((a, b) => a.run.ranAt.localeCompare(b.run.ranAt));
@@ -1006,7 +1062,7 @@ export function recordValidation(
         ? "Business validation requires a Domain Validator or Aurumi reviewer."
         : `${input.dimension} is performed by authorized Aurumi personnel only.`,
     );
-  if (actor.kind === "partner" && !exp.assignedOrgIds.includes(actor.orgId))
+  if (actor.kind === "partner" && !canOrgView(lab, actor.orgId, exp))
     throw new Error("This validation case is not assigned to your organization.");
   if (input.decision === "Not Applicable") {
     if (actor.kind !== "internal")
@@ -1058,7 +1114,8 @@ export function contextStatus(lab: Lab, demandId: string, context: string) {
   );
   if (open.length) blockers.push(`${open.length} material requested change(s) are unresolved.`);
   const mark = lab.marks.filter((m) => m.demandId === demandId && m.context === context).at(-1);
-  const validated = !!mark && mark.revisionId === revisionId;
+  // Current status needs the mark for this revision AND every criterion still satisfied now.
+  const validated = !!mark && mark.revisionId === revisionId && blockers.length === 0;
   return {
     demandId,
     context,
@@ -1198,15 +1255,27 @@ export function partnerStatus(lab: Lab, domain: Domain, sub: Submission, orgId: 
   if (!demand) return "Under Review";
   if (demand.status === "Deferred") return "Under Consideration";
   if (["Rejected", "Archived"].includes(demand.status)) return "Not Currently Planned";
+  // Only experiments this organization may see; other partners' decisions never shape the result.
   const mine = lab.experiments.filter(
-    (e) => e.demandId === demand.id && e.assignedOrgIds.includes(orgId) && e.runs.length,
+    (e) => e.demandId === demand.id && canOrgView(lab, orgId, e) && e.runs.length,
   );
-  const ctx = [...new Set(mine.map((e) => e.context))].map((c) => contextStatus(lab, demand.id, c));
+  const ctx = mine.map((e) => {
+    const latest = e.runs.filter((r) => r.status === "Completed").at(-1);
+    const s = contextStatus(lab, demand.id, e.context);
+    const own = lab.validations
+      .filter(
+        (v) =>
+          v.revisionId === latest?.id &&
+          v.dimension === "Business validation" &&
+          v.reviewerOrgId === orgId,
+      )
+      .at(-1);
+    return { validated: s.validated && s.revisionId === latest?.id, own: own?.decision, latest };
+  });
   if (ctx.some((c) => c.validated)) return "Accepted";
-  if (ctx.some((c) => c.states.some((s) => s.state === "Changes Requested")))
+  if (ctx.some((c) => c.own === "Changes Requested" || c.own === "Rejected"))
     return "Being Refined";
-  if (ctx.some((c) => c.states[0]?.state === "Pending" && c.revisionId))
-    return "Ready for Your Review";
+  if (ctx.some((c) => c.latest && !c.own)) return "Ready for Your Review";
   if (demand.status === "Under Exploration" || mine.length) return "Being Explored";
   return "Under Review";
 }
@@ -1268,14 +1337,70 @@ export function partnerSubmit(
   domain.submissions.unshift(sub);
   return sub;
 }
+// ---------- Review sharing (deny by default) ----------
+/** Whether a partner organization may see an experiment and its evidence. */
+export function canOrgView(lab: Lab, orgId: string, e: Experiment) {
+  if (!orgId || orgId === "ORG-AURUMI") return false;
+  if (!isMember(lab, orgId, e.programId)) return false;
+  const envIds = [e.environmentId, e.parameters["sourceEnvironmentId"] ?? ""].filter(Boolean);
+  const evidence = envIds.every((id) =>
+    lab.environments.some((x) => x.id === id && x.authorizedOrgIds.includes(orgId)),
+  );
+  if (!evidence) return false;
+  if (e.visibility === "Partner Private") return e.originOrgId === orgId;
+  if (e.visibility === "Program Shared") return e.assignedOrgIds.includes(orgId);
+  return false;
+}
+/** Publishes an experiment for program review; private-origin work needs a curated question. */
+export function publishReview(
+  lab: Lab,
+  actor: Identity,
+  experimentId: string,
+  sharedQuestion = "",
+) {
+  if (actor.kind !== "internal" || !permits(actor, "context.validate"))
+    throw new Error("Only authorized Aurumi personnel can publish reviews.");
+  const e = lab.experiments.find((x) => x.id === experimentId);
+  if (!e) throw new Error("Experiment not found.");
+  if (!e.runs.some((r) => r.status === "Completed"))
+    throw new Error("Run the experiment before publishing it for review.");
+  if (e.originOrgId) {
+    const q = sharedQuestion.trim();
+    if (!q)
+      throw new Error("Enter a curated question before sharing work from a private contribution.");
+    if (q.toLowerCase() === e.question.trim().toLowerCase())
+      throw new Error("The curated question must not reproduce the original private wording.");
+    e.sharedQuestion = q;
+  } else e.sharedQuestion = sharedQuestion.trim() || e.question;
+  e.visibility = "Program Shared";
+  if (e.originOrgId) e.assignedOrgIds = [...new Set([e.originOrgId, ...e.assignedOrgIds])];
+}
+/** Assigns a published review to a program member authorized for its test evidence. */
+export function assignReview(lab: Lab, actor: Identity, experimentId: string, orgId: string) {
+  if (actor.kind !== "internal" || !permits(actor, "context.validate"))
+    throw new Error("Only authorized Aurumi personnel can assign reviews.");
+  const e = lab.experiments.find((x) => x.id === experimentId);
+  if (!e) throw new Error("Experiment not found.");
+  if (e.visibility !== "Program Shared" && e.originOrgId !== orgId)
+    throw new Error(
+      "Publish this experiment for program review before assigning other organizations.",
+    );
+  const draft = { ...e, assignedOrgIds: [...e.assignedOrgIds, orgId] };
+  if (!canOrgView(lab, orgId, draft))
+    throw new Error(
+      `${orgName(orgId)} cannot review ${e.id}: program membership and access to its test environments are required.`,
+    );
+  e.assignedOrgIds = [...new Set([...e.assignedOrgIds, orgId])];
+}
 export function partnerExperiments(lab: Lab, actor: Identity) {
   requirePartner(actor);
   return lab.experiments
-    .filter((e) => e.assignedOrgIds.includes(actor.orgId))
+    .filter((e) => canOrgView(lab, actor.orgId, e))
     .map((e) => ({
       id: e.id,
       programId: e.programId,
-      question: e.question,
+      // Shared representation: other organizations see only Aurumi's curated wording.
+      question: e.originOrgId && e.originOrgId !== actor.orgId ? e.sharedQuestion : e.question,
       environmentId: e.environmentId,
       context: e.context,
       fixture: `${e.fixtureId} v${e.fixtureVersion}`,
@@ -1296,8 +1421,10 @@ export function partnerExperiments(lab: Lab, actor: Identity) {
         .filter(
           (f) =>
             f.experimentId === e.id &&
-            f.visibility !== "Internal" &&
-            (f.reviewerOrgId === actor.orgId || f.orgId === actor.orgId),
+            (f.reviewerOrgId === actor.orgId ||
+              (f.reviewerOrgId === "ORG-AURUMI" &&
+                ((f.visibility === "Partner Private" && f.orgId === actor.orgId) ||
+                  (f.visibility === "Program Shared" && e.visibility === "Program Shared")))),
         )
         .map((f) => ({
           id: f.id,
@@ -1369,7 +1496,7 @@ export function labMetrics(domain: Domain, lab: Lab) {
 }
 
 // ---------- Seed ----------
-export const LAB_VERSION = 1;
+export const LAB_VERSION = 2;
 export function phase2Submissions(): Submission[] {
   const base = {
     source: "Partner submission",
@@ -1476,8 +1603,11 @@ export function seedLab(domain: Domain): Lab {
     parameters = {},
   ) => {
     const e = svc.create(ar, { demandId, environmentId: envId, methodId, question, parameters });
-    e.assignedOrgIds = orgs;
     svc.run(e.id, ar);
+    if (orgs.length) {
+      publishReview(lab, ar, e.id);
+      orgs.forEach((o) => assignReview(lab, ar, e.id, o));
+    }
     return e;
   };
   make("DEM-P01", "TALLY-IN-01", "MTH-AR-OVERDUE-1", "Which customer invoices are overdue?", [
