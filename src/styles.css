@@ -612,7 +612,9 @@
   margin-bottom: 25px;
 }
 .table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  contain: inline-size;
 }
 .data-table {
   width: 100%;
@@ -1006,6 +1008,9 @@ select.studio-input {
   }
 }
 @media (max-width: 800px) {
+  .page-content {
+    overflow-x: hidden;
+  }
   .charts-grid {
     grid-template-columns: 1fr;
   }
@@ -1070,6 +1075,16 @@ select.studio-input {
   }
   .topbar-right {
     gap: 4px;
+  }
+  .topbar-right label {
+    min-width: 0;
+  }
+  .topbar-right select {
+    width: min(150px, 32vw);
+    min-width: 0;
+  }
+  .top-search {
+    display: none;
   }
   .top-search input {
     width: 120px;
