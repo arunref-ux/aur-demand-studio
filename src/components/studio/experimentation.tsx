@@ -37,11 +37,27 @@ export function ExperimentationPage() {
           New experiment
         </Button>
       </PageHeader>
-      <Panel title="Experiments" description={`${lab.experiments.length} experiments · deterministic mock experimentation service`}>
+      <Panel
+        title="Experiments"
+        description={`${lab.experiments.length} experiments · deterministic mock experimentation service`}
+      >
         <DataTable
-          columns={["Experiment", "Demand", "Environment", "Method", "Revisions", "Status", "Created by"]}
+          columns={[
+            "Experiment",
+            "Demand",
+            "Environment",
+            "Method",
+            "Revisions",
+            "Status",
+            "Created by",
+          ]}
           rows={lab.experiments.map((e) => [
-            <button key="i" className="table-link" onClick={() => setSelected(e.id)} aria-label={`Open ${e.id}`}>
+            <button
+              key="i"
+              className="table-link"
+              onClick={() => setSelected(e.id)}
+              aria-label={`Open ${e.id}`}
+            >
               <div className="table-title">{e.id}</div>
               <div className="table-meta">{e.question.slice(0, 60)}</div>
             </button>,
@@ -54,7 +70,9 @@ export function ExperimentationPage() {
           ])}
         />
       </Panel>
-      <div className="mt-6">{exp ? <Workbench key={exp.id} exp={exp} /> : <Empty title="No experiment selected" />}</div>
+      <div className="mt-6">
+        {exp ? <Workbench key={exp.id} exp={exp} /> : <Empty title="No experiment selected" />}
+      </div>
       <NewExperiment open={create} onClose={() => setCreate(false)} onCreated={setSelected} />
     </>
   );
@@ -68,12 +86,15 @@ function Workbench({ exp }: { exp: Experiment }) {
   const demand = domain.demands.find((d) => d.id === exp.demandId);
   const run = exp.runs.find((r) => r.id === revision) ?? exp.runs.at(-1);
   const status = contextStatus(lab, exp.demandId, exp.context);
-  let entities: { id: string; name: string; status: string; coverage: Record<string, string> }[] = [];
+  let entities: { id: string; name: string; status: string; coverage: Record<string, string> }[] =
+    [];
   let entityError = "";
   try {
     entities = (demand?.entityIds ?? []).flatMap((id) => {
       const found = ai.search("Intents").find((e) => e.id === id);
-      return found ? [{ id, name: found.name, status: ai.lifecycle(id), coverage: ai.coverage(id) }] : [];
+      return found
+        ? [{ id, name: found.name, status: ai.lifecycle(id), coverage: ai.coverage(id) }]
+        : [];
     });
   } catch (e) {
     entityError = errorText(e);
@@ -95,7 +116,14 @@ function Workbench({ exp }: { exp: Experiment }) {
     >
       <div className="grid gap-5 p-5">
         <Tabs
-          tabs={["Demand Context", "Configuration", "Response", "Feedback", "Revision History", "Validation"]}
+          tabs={[
+            "Demand Context",
+            "Configuration",
+            "Response",
+            "Feedback",
+            "Revision History",
+            "Validation",
+          ]}
           value={tab}
           onChange={setTab}
         />
@@ -110,7 +138,9 @@ function Workbench({ exp }: { exp: Experiment }) {
                 ["Demand status", demand.status],
               ]}
             />
-            <div className="text-[11px] font-semibold">Associated submissions (original wording)</div>
+            <div className="text-[11px] font-semibold">
+              Associated submissions (original wording)
+            </div>
             <ul className="list-disc pl-5 text-xs leading-6">
               {domain.submissions
                 .filter((s) => demand.submissionIds.includes(s.id))
@@ -120,7 +150,9 @@ function Workbench({ exp }: { exp: Experiment }) {
                   </li>
                 ))}
             </ul>
-            <div className="text-[11px] font-semibold">Linked AI Studio entities and connector maturity</div>
+            <div className="text-[11px] font-semibold">
+              Linked AI Studio entities and connector maturity
+            </div>
             {entityError || unavailable ? (
               <div className="inline-error">{entityError || "Mock AI Studio is unavailable."}</div>
             ) : entities.length ? (
@@ -135,23 +167,40 @@ function Workbench({ exp }: { exp: Experiment }) {
               />
             ) : (
               <p className="text-xs text-muted-foreground">
-                No Intent or Business Skill is associated yet. Experiments can proceed before mapping.
+                No Intent or Business Skill is associated yet. Experiments can proceed before
+                mapping.
               </p>
             )}
           </div>
         )}
-        {tab === "Configuration" && <Configuration exp={exp} onError={setError} onRun={(id) => { setRevision(id); setTab("Response"); }} />}
+        {tab === "Configuration" && (
+          <Configuration
+            exp={exp}
+            onError={setError}
+            onRun={(id) => {
+              setRevision(id);
+              setTab("Response");
+            }}
+          />
+        )}
         {tab === "Response" &&
           (run ? (
             <>
               {exp.runs.length > 1 && (
                 <Field label="Answer revision">
-                  <Select label="Answer revision" value={run.id} options={exp.runs.map((r) => r.id)} onChange={setRevision} />
+                  <Select
+                    label="Answer revision"
+                    value={run.id}
+                    options={exp.runs.map((r) => r.id)}
+                    onChange={setRevision}
+                  />
                 </Field>
               )}
               <ResultView
                 result={run.result}
-                tier={status.validated && status.revisionId === run.id ? "Validated" : "Experimental"}
+                tier={
+                  status.validated && status.revisionId === run.id ? "Validated" : "Experimental"
+                }
                 meta={`Revision ${run.revision} · ${methodName(run.methodId)} · ${run.fixtureId} v${run.fixtureVersion}${run.relatedFixtures.length ? ` + ${run.relatedFixtures.join(", ")}` : ""} · data as of ${run.referenceDate} · run ${run.ranAt.slice(0, 16).replace("T", " ")}`}
               />
             </>
@@ -161,13 +210,30 @@ function Workbench({ exp }: { exp: Experiment }) {
         {tab === "Feedback" && <FeedbackTab exp={exp} onError={setError} />}
         {tab === "Revision History" && (
           <DataTable
-            columns={["Revision", "Method", "Configuration", "Fixture", "Run", "Status", "Feedback"]}
+            columns={[
+              "Revision",
+              "Method",
+              "Configuration",
+              "Fixture",
+              "Run",
+              "Status",
+              "Feedback",
+            ]}
             rows={[...exp.runs].reverse().map((r) => [
-              <button key="r" className="table-link" onClick={() => { setRevision(r.id); setTab("Response"); }}>
+              <button
+                key="r"
+                className="table-link"
+                onClick={() => {
+                  setRevision(r.id);
+                  setTab("Response");
+                }}
+              >
                 <div className="table-title">{r.id}</div>
               </button>,
               methodName(r.methodId),
-              Object.entries(r.parameters).map(([k, v]) => `${k}=${v}`).join(", ") || "Defaults",
+              Object.entries(r.parameters)
+                .map(([k, v]) => `${k}=${v}`)
+                .join(", ") || "Defaults",
               `${r.fixtureId} v${r.fixtureVersion}`,
               `${r.ranAt.slice(0, 16).replace("T", " ")} · ${r.ranBy}`,
               <Badge key="s">{r.status}</Badge>,
@@ -181,8 +247,12 @@ function Workbench({ exp }: { exp: Experiment }) {
         {tab === "Validation" && (
           <div className="grid gap-4">
             <p className="text-xs text-muted-foreground">
-              Implementation context <strong>{exp.demandId} · {exp.context}</strong>. Validation applies to
-              revision <strong>{status.revisionId || "—"}</strong>. Each dimension is independent.
+              Implementation context{" "}
+              <strong>
+                {exp.demandId} · {exp.context}
+              </strong>
+              . Validation applies to revision <strong>{status.revisionId || "—"}</strong>. Each
+              dimension is independent.
             </p>
             <DataTable
               columns={["Dimension", "State", "Reviewer", "Comments"]}
@@ -193,7 +263,14 @@ function Workbench({ exp }: { exp: Experiment }) {
                 s.record?.comments || s.record?.justification || "—",
               ])}
             />
-            {run && <ValidationForm exp={exp} revisionId={status.revisionId} onDone={(msg) => act(() => undefined, msg)} onError={setError} />}
+            {run && (
+              <ValidationForm
+                exp={exp}
+                revisionId={status.revisionId}
+                onDone={(msg) => act(() => undefined, msg)}
+                onError={setError}
+              />
+            )}
             <div className="flex flex-wrap gap-2">
               <span className="text-[11px] text-muted-foreground">Share for partner review:</span>
               {organizations
@@ -227,7 +304,15 @@ function Workbench({ exp }: { exp: Experiment }) {
   );
 }
 
-function Configuration({ exp, onError, onRun }: { exp: Experiment; onError: (m: string) => void; onRun: (id: string) => void }) {
+function Configuration({
+  exp,
+  onError,
+  onRun,
+}: {
+  exp: Experiment;
+  onError: (m: string) => void;
+  onRun: (id: string) => void;
+}) {
   const { transact, identity, lab } = useStudio();
   const [methodId, setMethodId] = useState(exp.methodId);
   const [source, setSource] = useState(exp.parameters["sourceEnvironmentId"] ?? "TALLY-IN-01");
@@ -241,7 +326,11 @@ function Configuration({ exp, onError, onRun }: { exp: Experiment; onError: (m: 
         }),
       );
       onError("");
-      toast.success(r.status === "Completed" ? `Revision ${r.revision} recorded` : `Revision ${r.revision} returned a limitation`);
+      toast.success(
+        r.status === "Completed"
+          ? `Revision ${r.revision} recorded`
+          : `Revision ${r.revision} returned a limitation`,
+      );
       onRun(r.id);
     } catch (e) {
       onError(errorText(e));
@@ -261,20 +350,30 @@ function Configuration({ exp, onError, onRun }: { exp: Experiment; onError: (m: 
       />
       <div className="form-grid">
         <Field label="Experimental method">
-          <Select label="Experimental method" value={methodId} options={methods.map((m) => m.id)} onChange={setMethodId} />
+          <Select
+            label="Experimental method"
+            value={methodId}
+            options={methods.map((m) => m.id)}
+            onChange={setMethodId}
+          />
         </Field>
         {method?.workflow && (
           <Field label="Source accounting environment">
             <Select
               label="Source accounting environment"
               value={source}
-              options={lab.environments.filter((e) => e.type !== "Simulated Workflow Environment").map((e) => e.id)}
+              options={lab.environments
+                .filter((e) => e.type !== "Simulated Workflow Environment")
+                .map((e) => e.id)}
               onChange={setSource}
             />
           </Field>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{methodName(methodId)}. Running again creates a new revision; earlier answers are never overwritten.</p>
+      <p className="text-xs text-muted-foreground">
+        {methodName(methodId)}. Running again creates a new revision; earlier answers are never
+        overwritten.
+      </p>
       <div>
         <Button onClick={run}>
           <Play />
@@ -288,12 +387,23 @@ function Configuration({ exp, onError, onRun }: { exp: Experiment; onError: (m: 
 function FeedbackTab({ exp, onError }: { exp: Experiment; onError: (m: string) => void }) {
   const { lab, transact, identity } = useStudio();
   const latest = exp.runs.at(-1)?.id ?? "";
-  const [f, setF] = useState({ revisionId: latest, type: "Improvement Suggested", rating: "", comments: "", requestedChanges: "", visibility: "Internal" });
+  const [f, setF] = useState({
+    revisionId: latest,
+    type: "Improvement Suggested",
+    rating: "",
+    comments: "",
+    requestedChanges: "",
+    visibility: "Internal",
+  });
   const list = lab.feedback.filter((x) => x.experimentId === exp.id);
   function save() {
     try {
       transact(({ lab }) =>
-        addFeedback(lab, identity, { ...f, rating: f.rating ? Number(f.rating) : null }),
+        addFeedback(lab, identity, {
+          ...f,
+          experimentId: exp.id,
+          rating: f.rating ? Number(f.rating) : null,
+        }),
       );
       setF({ ...f, comments: "", requestedChanges: "" });
       onError("");
@@ -306,7 +416,15 @@ function FeedbackTab({ exp, onError }: { exp: Experiment; onError: (m: string) =
     <div className="grid gap-4">
       {list.length ? (
         <DataTable
-          columns={["Revision", "Reviewer", "Type", "Rating", "Comments", "Requested changes", "Visibility"]}
+          columns={[
+            "Revision",
+            "Reviewer",
+            "Type",
+            "Rating",
+            "Comments",
+            "Requested changes",
+            "Visibility",
+          ]}
           rows={list.map((x) => [
             x.revisionId,
             `${x.reviewer} · ${orgName(x.reviewerOrgId)} (${x.reviewerRole})`,
@@ -323,22 +441,52 @@ function FeedbackTab({ exp, onError }: { exp: Experiment; onError: (m: string) =
       {exp.runs.length > 0 && (
         <div className="form-grid">
           <Field label="Revision reviewed">
-            <Select label="Revision reviewed" value={f.revisionId} options={exp.runs.map((r) => r.id)} onChange={(v) => setF({ ...f, revisionId: v })} />
+            <Select
+              label="Revision reviewed"
+              value={f.revisionId}
+              options={exp.runs.map((r) => r.id)}
+              onChange={(v) => setF({ ...f, revisionId: v })}
+            />
           </Field>
           <Field label="Feedback type">
-            <Select label="Feedback type" value={f.type} options={feedbackTypes} onChange={(v) => setF({ ...f, type: v })} />
+            <Select
+              label="Feedback type"
+              value={f.type}
+              options={feedbackTypes}
+              onChange={(v) => setF({ ...f, type: v })}
+            />
           </Field>
           <Field label="Rating (optional, 1–5)">
-            <Select label="Rating" value={f.rating} options={["", "1", "2", "3", "4", "5"]} onChange={(v) => setF({ ...f, rating: v })} />
+            <Select
+              label="Rating"
+              value={f.rating}
+              options={["", "1", "2", "3", "4", "5"]}
+              onChange={(v) => setF({ ...f, rating: v })}
+            />
           </Field>
           <Field label="Visibility">
-            <Select label="Feedback visibility" value={f.visibility} options={visibilities} onChange={(v) => setF({ ...f, visibility: v })} />
+            <Select
+              label="Feedback visibility"
+              value={f.visibility}
+              options={visibilities}
+              onChange={(v) => setF({ ...f, visibility: v })}
+            />
           </Field>
           <Field label="Comments" full>
-            <textarea className="studio-input" rows={2} value={f.comments} onChange={(e) => setF({ ...f, comments: e.target.value })} />
+            <textarea
+              className="studio-input"
+              rows={2}
+              value={f.comments}
+              onChange={(e) => setF({ ...f, comments: e.target.value })}
+            />
           </Field>
           <Field label="Requested changes" full>
-            <textarea className="studio-input" rows={2} value={f.requestedChanges} onChange={(e) => setF({ ...f, requestedChanges: e.target.value })} />
+            <textarea
+              className="studio-input"
+              rows={2}
+              value={f.requestedChanges}
+              onChange={(e) => setF({ ...f, requestedChanges: e.target.value })}
+            />
           </Field>
           <div>
             <Button onClick={save}>Add feedback</Button>
@@ -369,17 +517,36 @@ export function ValidationForm({
   return (
     <div className="form-grid">
       <Field label="Dimension">
-        <Select label="Validation dimension" value={dimension} options={dimensions} onChange={setDimension} />
+        <Select
+          label="Validation dimension"
+          value={dimension}
+          options={dimensions}
+          onChange={setDimension}
+        />
       </Field>
       <Field label="Decision">
-        <Select label="Validation decision" value={decision} options={decisions} onChange={setDecision} />
+        <Select
+          label="Validation decision"
+          value={decision}
+          options={decisions}
+          onChange={setDecision}
+        />
       </Field>
       <Field label="Comments" full>
-        <input className="studio-input" aria-label="Validation comments" value={comments} onChange={(e) => setComments(e.target.value)} />
+        <input
+          className="studio-input"
+          aria-label="Validation comments"
+          value={comments}
+          onChange={(e) => setComments(e.target.value)}
+        />
       </Field>
       {decision === "Not Applicable" && (
         <Field label="Justification (required)" full>
-          <input className="studio-input" value={justification} onChange={(e) => setJustification(e.target.value)} />
+          <input
+            className="studio-input"
+            value={justification}
+            onChange={(e) => setJustification(e.target.value)}
+          />
         </Field>
       )}
       <div>
@@ -387,7 +554,14 @@ export function ValidationForm({
           onClick={() => {
             try {
               transact(({ lab }) =>
-                recordValidation(lab, identity, { experimentId: exp.id, revisionId, dimension, decision, comments, justification }),
+                recordValidation(lab, identity, {
+                  experimentId: exp.id,
+                  revisionId,
+                  dimension,
+                  decision,
+                  comments,
+                  justification,
+                }),
               );
               setComments("");
               onError("");
@@ -404,7 +578,15 @@ export function ValidationForm({
   );
 }
 
-function NewExperiment({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
+function NewExperiment({
+  open,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (id: string) => void;
+}) {
   const { domain, lab, transact, identity } = useStudio();
   const [demandId, setDemandId] = useState("DEM-P01");
   const [environmentId, setEnvironmentId] = useState("TALLY-IN-01");
@@ -453,21 +635,47 @@ function NewExperiment({ open, onClose, onCreated }: { open: boolean; onClose: (
           />
         </Field>
         <Field label="Test environment">
-          <Select label="Test environment" value={environmentId} options={lab.environments.map((e) => e.id)} onChange={setEnvironmentId} />
+          <Select
+            label="Test environment"
+            value={environmentId}
+            options={lab.environments.map((e) => e.id)}
+            onChange={setEnvironmentId}
+          />
         </Field>
         <Field label="Approved experimental method" full>
-          <Select label="Approved experimental method" value={methodId} options={methods.map((m) => m.id)} onChange={setMethodId} />
+          <Select
+            label="Approved experimental method"
+            value={methodId}
+            options={methods.map((m) => m.id)}
+            onChange={setMethodId}
+          />
         </Field>
         {method?.workflow && (
           <Field label="Source accounting environment">
-            <Select label="Source environment" value={source} options={lab.environments.filter((e) => e.type !== "Simulated Workflow Environment").map((e) => e.id)} onChange={setSource} />
+            <Select
+              label="Source environment"
+              value={source}
+              options={lab.environments
+                .filter((e) => e.type !== "Simulated Workflow Environment")
+                .map((e) => e.id)}
+              onChange={setSource}
+            />
           </Field>
         )}
         <Field label="Question" full>
-          <input className="studio-input" aria-label="Experiment question" value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <input
+            className="studio-input"
+            aria-label="Experiment question"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
         </Field>
         <Field label="Parameters and business context" full>
-          <input className="studio-input" value={context} onChange={(e) => setContext(e.target.value)} />
+          <input
+            className="studio-input"
+            value={context}
+            onChange={(e) => setContext(e.target.value)}
+          />
         </Field>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -476,7 +684,9 @@ function NewExperiment({ open, onClose, onCreated }: { open: boolean; onClose: (
       </p>
       {error && <div className="inline-error">{error}</div>}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
         <Button onClick={create}>
           <Play />
           Create and run

@@ -20,7 +20,13 @@ import {
   ShieldCheck,
   CircleHelp,
   Layers3,
+  BookOpen,
+  MessagesSquare,
+  Send,
+  ClipboardCheck,
+  TrendingUp,
 } from "lucide-react";
+import { identities, orgName } from "@/lib/studio/lab";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/studio/store";
 import { Badge, Footer, Modal } from "./shared";
@@ -29,23 +35,37 @@ const nav = [
   { name: "Demand Inbox", path: "/inbox", icon: Inbox, phase: "" },
   { name: "Programs", path: "/programs", icon: FolderKanban, phase: "" },
   { name: "Discovery", path: "/discovery", icon: Compass, phase: "" },
-  { name: "Experimentation", path: "/experimentation", icon: FlaskConical, phase: "P2" },
-  { name: "Test Environments", path: "/test-environments", icon: Server, phase: "P2" },
-  { name: "Validations", path: "/validations", icon: BadgeCheck, phase: "P3" },
+  { name: "Experimentation", path: "/experimentation", icon: FlaskConical, phase: "" },
+  { name: "Test Environments", path: "/test-environments", icon: Server, phase: "" },
+  { name: "Question Catalogue", path: "/catalogue", icon: BookOpen, phase: "" },
+  { name: "Validations", path: "/validations", icon: BadgeCheck, phase: "" },
   { name: "Graduation", path: "/graduation", icon: GraduationCap, phase: "P4" },
   { name: "Archive", path: "/archive", icon: Archive, phase: "" },
 ] as const;
+const partnerNav = [
+  { name: "My Programs", path: "/partner", icon: FolderKanban, phase: "" },
+  { name: "Explore with Aura", path: "/partner/explore", icon: MessagesSquare, phase: "" },
+  { name: "Question Catalogue", path: "/partner/catalogue", icon: BookOpen, phase: "" },
+  { name: "My Contributions", path: "/partner/contributions", icon: Send, phase: "" },
+  { name: "My Reviews", path: "/partner/reviews", icon: ClipboardCheck, phase: "" },
+  { name: "Progress", path: "/partner/progress", icon: TrendingUp, phase: "" },
+] as const;
 export function StudioShell({ children }: { children: ReactNode }) {
-  const { domain, storageError } = useStudio();
+  const { domain, storageError, identity, setIdentityId } = useStudio();
+  const isPartner = identity.kind === "partner";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [help, setHelp] = useState(false);
   const [notifications, setNotifications] = useState(false);
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const rawPath = useRouterState({ select: (s) => s.location.pathname });
+  const path = rawPath.length > 1 ? rawPath.replace(/\/$/, "") : rawPath;
+  const items = isPartner ? partnerNav : nav;
+  const partnerRoute = path === "/partner" || path.startsWith("/partner/");
+  const blocked = isPartner && !partnerRoute;
   const navigate = useNavigate();
   const count = domain.submissions.filter((s) => s.status === "New").length;
-  const title = nav.find((n) => n.path === path)?.name ?? "Administration";
+  const title = [...nav, ...partnerNav].find((n) => n.path === path)?.name ?? "Administration";
   const toggle = () => {
     if (window.innerWidth <= 800) setMobileOpen((v) => !v);
     else setCollapsed((v) => !v);
@@ -65,7 +85,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           {!collapsed && (
             <div className="hide-mini">
               <div className="brand-name text-foreground">aurumi</div>
-              <div className="brand-sub">DEMAND STUDIO</div>
+              <div className="brand-sub">{isPartner ? "PARTNER WORKSPACE" : "DEMAND STUDIO"}</div>
             </div>
           )}
         </Link>
@@ -76,8 +96,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
           {!collapsed && (
             <>
               <div className="hide-mini flex-1">
-                <div className="text-xs font-semibold">Aurumi Workspace</div>
-                <div className="mt-1 text-[10px] text-muted-foreground">Internal workspace</div>
+                <div className="text-xs font-semibold">
+                  {isPartner ? orgName(identity.orgId) : "Aurumi Workspace"}
+                </div>
+                <div className="mt-1 text-[10px] text-muted-foreground">
+                  {isPartner ? "Partner workspace" : "Internal workspace"}
+                </div>
               </div>
               <ChevronDown size={13} className="hide-mini text-muted-foreground" />
             </>
@@ -85,11 +109,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
         </div>
         <div className="nav-caption hide-mini">WORKSPACE</div>
         <nav className="nav-items">
-          {nav.map((n) => (
+          {items.map((n) => (
             <Link
               key={n.path}
               to={n.path}
               onClick={() => setMobileOpen(false)}
+              activeOptions={{ exact: true }}
               title={n.name}
               className={`nav-link ${path === n.path ? "active" : ""}`}
             >
@@ -106,17 +131,19 @@ export function StudioShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="nav-caption hide-mini mt-7">MANAGEMENT</div>
-        <nav className="nav-items">
-          <Link
-            to="/administration"
-            title="Administration"
-            className={`nav-link ${path === "/administration" ? "active" : ""}`}
-          >
-            <Settings2 size={17} strokeWidth={1.7} />
-            {!collapsed && <span className="hide-mini">Administration</span>}
-          </Link>
-        </nav>
+        {!isPartner && <div className="nav-caption hide-mini mt-7">MANAGEMENT</div>}
+        {!isPartner && (
+          <nav className="nav-items">
+            <Link
+              to="/administration"
+              title="Administration"
+              className={`nav-link ${path === "/administration" ? "active" : ""}`}
+            >
+              <Settings2 size={17} strokeWidth={1.7} />
+              {!collapsed && <span className="hide-mini">Administration</span>}
+            </Link>
+          </nav>
+        )}
         <div className="sidebar-bottom">
           {!collapsed && (
             <div className="reference-label hide-mini">
@@ -125,20 +152,25 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 Reference environment
               </div>
               <p>
-                Synthetic data. Mock integrations.
+                Synthetic data. Mock integrations. Demo identities are not authentication.
                 <br />
                 Not for live customer information.
               </p>
             </div>
           )}
           <div className="profile">
-            <div className="avatar">AR</div>
+            <div className="avatar">
+              {identity.name
+                .split(" ")
+                .map((w) => w[0])
+                .join("")}
+            </div>
             {!collapsed && (
               <>
                 <div className="hide-mini flex-1">
-                  <div className="text-xs font-semibold">Ananya Rao</div>
+                  <div className="text-xs font-semibold">{identity.name}</div>
                   <div className="mt-1 text-[10px] text-muted-foreground">
-                    Synthetic internal user
+                    {identity.roles.join(", ")}
                   </div>
                 </div>
                 <ChevronDown size={13} className="hide-mini text-muted-foreground" />
@@ -163,6 +195,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <span className="hidden h-4 border-l lg:block" />
             <form
               className="top-search"
+              style={isPartner ? { visibility: "hidden" } : undefined}
               onSubmit={(e) => {
                 e.preventDefault();
                 void navigate({ to: "/inbox", search: { q: search } });
@@ -179,10 +212,29 @@ export function StudioShell({ children }: { children: ReactNode }) {
             </form>
           </div>
           <div className="topbar-right">
+            <label className="flex items-center gap-2 text-[10px] text-muted-foreground">
+              <span className="hidden xl:inline">Demo identity (not sign-in)</span>
+              <select
+                aria-label="Demonstration identity"
+                className="studio-input h-8 py-0 text-xs"
+                value={identity.id}
+                onChange={(e) => {
+                  const next = identities.find((i) => i.id === e.target.value);
+                  setIdentityId(e.target.value);
+                  void navigate({ to: next?.kind === "partner" ? "/partner" : "/" });
+                }}
+              >
+                {identities.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name} · {orgName(i.orgId)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <span className="reference-top">
-              <Badge tone="green">
+              <Badge tone={isPartner ? "violet" : "green"}>
                 <span className="dot bg-success" />
-                Internal workspace
+                {isPartner ? "Partner workspace" : "Internal workspace"}
               </Badge>
             </span>
             <Button
@@ -207,13 +259,26 @@ export function StudioShell({ children }: { children: ReactNode }) {
         </header>
         <main className="page-content">
           {storageError && <div className="inline-error mb-4">{storageError}</div>}
-          {children}
+          {blocked ? (
+            <div className="empty-state">
+              <h2>Not available in the Partner Workspace</h2>
+              <p>
+                This internal Demand Studio area is restricted to Aurumi personnel. Use the partner
+                navigation, or switch to an internal demonstration identity.
+              </p>
+              <Button asChild className="mt-5">
+                <Link to="/partner">Go to My Programs</Link>
+              </Button>
+            </div>
+          ) : (
+            children
+          )}
           <Footer />
         </main>
       </div>
       <Modal title="Reference environment" open={help} onClose={() => setHelp(false)}>
         <p className="text-sm leading-7 text-muted-foreground">
-          Aurumi Demand Studio is a Phase 1 functional engineering reference. All identities and
+          Aurumi Demand Studio is a Phase 2 functional engineering reference. All identities and
           business data are synthetic. AI Studio, DevHarmony and Aura are mock services, not
           connected external systems. Changes are saved in this browser only. Production
           authentication and partner isolation are not implemented.

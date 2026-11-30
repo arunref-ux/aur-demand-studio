@@ -13,7 +13,8 @@ export function CataloguePage() {
   const [error, setError] = useState("");
   const setStatus = (item: CatalogueItem, status: CatalogueItem["status"]) => {
     try {
-      if (identity.kind !== "internal") throw new Error("Only Aurumi personnel curate the catalogue.");
+      if (identity.kind !== "internal")
+        throw new Error("Only Aurumi personnel curate the catalogue.");
       transact(({ lab }) => {
         const c = lab.catalogue.find((x) => x.id === item.id)!;
         c.status = status;
@@ -23,14 +24,21 @@ export function CataloguePage() {
             : `Withdrawn by ${identity.name}.`,
         );
       });
-      toast.success(status === "Published" ? "Published to partner catalogue" : "Withdrawn from partner catalogue");
+      toast.success(
+        status === "Published"
+          ? "Published to partner catalogue"
+          : "Withdrawn from partner catalogue",
+      );
     } catch (e) {
       setError(errorText(e));
     }
   };
   return (
     <>
-      <PageHeader title="Question Catalogue" description="Curate questions explicitly shared with program participants.">
+      <PageHeader
+        title="Question Catalogue"
+        description="Curate questions explicitly shared with program participants."
+      >
         <Button onClick={() => setCreate(true)}>
           <Plus />
           New catalogue item
@@ -38,12 +46,15 @@ export function CataloguePage() {
       </PageHeader>
       <div className="reference-banner">
         <span>
-          Publishing to the partner catalogue is <strong>not</strong> publication to production Aura.
-          Shortlisted Intents are never exposed automatically.
+          Publishing to the partner catalogue is <strong>not</strong> publication to production
+          Aura. Shortlisted Intents are never exposed automatically.
         </span>
       </div>
       {error && <div className="inline-error mb-4">{error}</div>}
-      <Panel title="Curated items" description={`${lab.catalogue.filter((c) => c.status === "Published").length} published · ${lab.catalogue.length} total`}>
+      <Panel
+        title="Curated items"
+        description={`${lab.catalogue.filter((c) => c.status === "Published").length} published · ${lab.catalogue.length} total`}
+      >
         <DataTable
           columns={["Item", "Category", "Connectors", "Environments", "References", "Status", ""]}
           rows={lab.catalogue.map((c) => [
@@ -57,20 +68,48 @@ export function CataloguePage() {
             [c.demandId, c.intentId].filter(Boolean).join(" · "),
             <Badge key="s">{c.status}</Badge>,
             c.status === "Published" ? (
-              <Button key="b" size="sm" variant="outline" onClick={() => setStatus(c, "Withdrawn")}>Withdraw</Button>
+              <Button key="b" size="sm" variant="outline" onClick={() => setStatus(c, "Withdrawn")}>
+                Withdraw
+              </Button>
             ) : (
-              <Button key="b" size="sm" onClick={() => setStatus(c, "Published")} aria-label={`Publish ${c.id}`}>Publish</Button>
+              <Button
+                key="b"
+                size="sm"
+                onClick={() => setStatus(c, "Published")}
+                aria-label={`Publish ${c.id}`}
+              >
+                Publish
+              </Button>
             ),
           ])}
         />
       </Panel>
-      <NewItem open={create} onClose={() => setCreate(false)} programs={domain.programs.map((p) => p.id)} />
+      <NewItem
+        open={create}
+        onClose={() => setCreate(false)}
+        programs={domain.programs.map((p) => p.id)}
+      />
     </>
   );
 }
-function NewItem({ open, onClose, programs }: { open: boolean; onClose: () => void; programs: string[] }) {
+function NewItem({
+  open,
+  onClose,
+  programs,
+}: {
+  open: boolean;
+  onClose: () => void;
+  programs: string[];
+}) {
   const { transact, domain, lab } = useStudio();
-  const [f, setF] = useState({ demandId: "DEM-P01", question: "", outcome: "", category: "Accounts Receivable", programId: "PRG-001", guidance: "" });
+  const [f, setF] = useState({
+    demandId: "DEM-P01",
+    question: "",
+    outcome: "",
+    category: "Accounts Receivable",
+    programId: "PRG-001",
+    guidance: "",
+  });
   const [error, setError] = useState("");
   function save() {
     try {
@@ -78,7 +117,14 @@ function NewItem({ open, onClose, programs }: { open: boolean; onClose: () => vo
         if (!f.question.trim()) throw new Error("A partner-facing question is required.");
         const demand = domain.demands.find((d) => d.id === f.demandId);
         const method = methods.find((m) => m.demandId === f.demandId);
-        const envs = lab.environments.filter((e) => e.status === "Available" && e.programIds.includes(f.programId) && (method?.workflow ? e.type === "Simulated Workflow Environment" : e.type !== "Simulated Workflow Environment"));
+        const envs = lab.environments.filter(
+          (e) =>
+            e.status === "Available" &&
+            e.programIds.includes(f.programId) &&
+            (method?.workflow
+              ? e.type === "Simulated Workflow Environment"
+              : e.type !== "Simulated Workflow Environment"),
+        );
         lab.catalogue.push({
           id: `CAT-${String(lab.catalogue.length + 1).padStart(3, "0")}`,
           programId: f.programId,
@@ -107,28 +153,58 @@ function NewItem({ open, onClose, programs }: { open: boolean; onClose: () => vo
     <Modal title="New catalogue item" open={open} onClose={onClose}>
       <div className="form-grid">
         <Field label="Program">
-          <Select label="Program" value={f.programId} options={programs} onChange={(v) => setF({ ...f, programId: v })} />
+          <Select
+            label="Program"
+            value={f.programId}
+            options={programs}
+            onChange={(v) => setF({ ...f, programId: v })}
+          />
         </Field>
         <Field label="Internal demand reference">
-          <Select label="Demand reference" value={f.demandId} options={domain.demands.map((d) => d.id)} onChange={(v) => setF({ ...f, demandId: v })} />
+          <Select
+            label="Demand reference"
+            value={f.demandId}
+            options={domain.demands.map((d) => d.id)}
+            onChange={(v) => setF({ ...f, demandId: v })}
+          />
         </Field>
         <Field label="Partner-facing question" full>
-          <input className="studio-input" value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} />
+          <input
+            className="studio-input"
+            value={f.question}
+            onChange={(e) => setF({ ...f, question: e.target.value })}
+          />
         </Field>
         <Field label="Business outcome" full>
-          <input className="studio-input" value={f.outcome} onChange={(e) => setF({ ...f, outcome: e.target.value })} />
+          <input
+            className="studio-input"
+            value={f.outcome}
+            onChange={(e) => setF({ ...f, outcome: e.target.value })}
+          />
         </Field>
         <Field label="Business category">
-          <input className="studio-input" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} />
+          <input
+            className="studio-input"
+            value={f.category}
+            onChange={(e) => setF({ ...f, category: e.target.value })}
+          />
         </Field>
         <Field label="Experimentation guidance">
-          <input className="studio-input" value={f.guidance} onChange={(e) => setF({ ...f, guidance: e.target.value })} />
+          <input
+            className="studio-input"
+            value={f.guidance}
+            onChange={(e) => setF({ ...f, guidance: e.target.value })}
+          />
         </Field>
       </div>
-      <p className="text-xs text-muted-foreground">{lab.environments.length} environments registered. Items start as Draft.</p>
+      <p className="text-xs text-muted-foreground">
+        {lab.environments.length} environments registered. Items start as Draft.
+      </p>
       {error && <div className="inline-error">{error}</div>}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
         <Button onClick={save}>Create draft</Button>
       </div>
     </Modal>

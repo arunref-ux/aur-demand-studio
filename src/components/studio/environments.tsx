@@ -24,7 +24,10 @@ export function TestEnvironmentsPage() {
   const internal = identity.kind === "internal";
   const update = (e: TestEnvironment, changes: Partial<TestEnvironment>) =>
     transact(({ lab }) => {
-      Object.assign(lab.environments.find((x) => x.id === e.id)!, changes);
+      Object.assign(
+        lab.environments.find((x) => x.id === e.id)!,
+        changes,
+      );
     });
   return (
     <>
@@ -42,7 +45,15 @@ export function TestEnvironmentsPage() {
         description="Each environment references one stored fixture; experiments never copy its dataset."
       >
         <DataTable
-          columns={["Environment", "Connector", "Type", "Fixture", "Reference date", "Programs", "Status"]}
+          columns={[
+            "Environment",
+            "Connector",
+            "Type",
+            "Fixture",
+            "Reference date",
+            "Programs",
+            "Status",
+          ]}
           rows={lab.environments.map((e) => [
             <button key="n" className="table-link" onClick={() => setSelected(e.id)}>
               <div className="table-title">{e.id}</div>
@@ -57,7 +68,11 @@ export function TestEnvironmentsPage() {
           ])}
         />
       </Panel>
-      <Modal title={detail ? `${detail.id} · ${detail.name}` : ""} open={!!detail} onClose={() => setSelected("")}>
+      <Modal
+        title={detail ? `${detail.id} · ${detail.name}` : ""}
+        open={!!detail}
+        onClose={() => setSelected("")}
+      >
         {detail && (
           <div className="grid gap-5">
             <p className="text-sm text-muted-foreground">{detail.description}</p>
@@ -71,8 +86,16 @@ export function TestEnvironmentsPage() {
                 ["Currency", detail.currency || "Not applicable"],
                 ["Fixture", `${detail.fixtureId} · version ${detail.fixtureVersion}`],
                 ["Reference date", detail.referenceDate],
-                ["Assigned programs", detail.programIds.map((p) => domain.programs.find((x) => x.id === p)?.name ?? p).join(", ")],
-                ["Authorized participants", detail.authorizedOrgIds.map(orgName).join(", ") + " · Aurumi personnel"],
+                [
+                  "Assigned programs",
+                  detail.programIds
+                    .map((p) => domain.programs.find((x) => x.id === p)?.name ?? p)
+                    .join(", "),
+                ],
+                [
+                  "Authorized participants",
+                  detail.authorizedOrgIds.map(orgName).join(", ") + " · Aurumi personnel",
+                ],
                 [
                   "Experiments using this environment",
                   String(lab.experiments.filter((x) => x.environmentId === detail.id).length),
@@ -102,7 +125,8 @@ export function TestEnvironmentsPage() {
               </Field>
             )}
             <p className="text-xs text-muted-foreground">
-              Only Available environments authorized for the program and participant can run experiments.
+              Only Available environments authorized for the program and participant can run
+              experiments.
             </p>
           </div>
         )}
@@ -162,11 +186,15 @@ function RegisterEnvironment({ open, onClose }: { open: boolean; onClose: () => 
           type: f.type,
           fixtureId: f.fixtureId,
           fixtureVersion: fixtureVersion(f.fixtureId),
-          referenceDate: fixtures[f.fixtureId]?.referenceDate ?? taskFixtures[f.fixtureId]?.referenceDate ?? "",
+          referenceDate:
+            fixtures[f.fixtureId]?.referenceDate ?? taskFixtures[f.fixtureId]?.referenceDate ?? "",
           status: f.status,
           programIds: [f.programId],
           authorizedOrgIds: f.orgs,
-          limitations: ["Mock connection; no live system is reached.", "Shares the referenced synthetic fixture."],
+          limitations: [
+            "Mock connection; no live system is reached.",
+            "Shares the referenced synthetic fixture.",
+          ],
         });
       });
       toast.success("Test environment registered");
@@ -181,40 +209,94 @@ function RegisterEnvironment({ open, onClose }: { open: boolean; onClose: () => 
     <Modal title="Register test environment" open={open} onClose={onClose}>
       <div className="form-grid">
         <Field label="Environment ID">
-          <input className="studio-input" value={f.id} onChange={(e) => set("id", e.target.value)} placeholder="TALLY-IN-03" />
+          <input
+            className="studio-input"
+            value={f.id}
+            onChange={(e) => set("id", e.target.value)}
+            placeholder="TALLY-IN-03"
+          />
         </Field>
         <Field label="Name">
-          <input className="studio-input" value={f.name} onChange={(e) => set("name", e.target.value)} />
+          <input
+            className="studio-input"
+            value={f.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </Field>
         <Field label="Description" full>
-          <input className="studio-input" value={f.description} onChange={(e) => set("description", e.target.value)} />
+          <input
+            className="studio-input"
+            value={f.description}
+            onChange={(e) => set("description", e.target.value)}
+          />
         </Field>
         <Field label="Connector or application">
-          <Select label="Connector" value={f.connector} options={[...connectors, "Aurumi Tasks (simulated)"]} onChange={(v) => set("connector", v)} />
+          <Select
+            label="Connector"
+            value={f.connector}
+            options={[...connectors, "Aurumi Tasks (simulated)"]}
+            onChange={(v) => set("connector", v)}
+          />
         </Field>
         <Field label="Environment type">
-          <Select label="Environment type" value={f.type} options={environmentTypes} onChange={(v) => set("type", v)} />
+          <Select
+            label="Environment type"
+            value={f.type}
+            options={environmentTypes}
+            onChange={(v) => set("type", v)}
+          />
         </Field>
         <Field label="Fixture (shared dataset)">
-          <Select label="Fixture" value={f.fixtureId} options={fixtureIds} onChange={(v) => set("fixtureId", v)} />
+          <Select
+            label="Fixture"
+            value={f.fixtureId}
+            options={fixtureIds}
+            onChange={(v) => set("fixtureId", v)}
+          />
         </Field>
         <Field label="Status">
-          <Select label="Status" value={f.status} options={environmentStatuses} onChange={(v) => set("status", v)} />
+          <Select
+            label="Status"
+            value={f.status}
+            options={environmentStatuses}
+            onChange={(v) => set("status", v)}
+          />
         </Field>
         <Field label="Business profile">
-          <input className="studio-input" value={f.profile} onChange={(e) => set("profile", e.target.value)} />
+          <input
+            className="studio-input"
+            value={f.profile}
+            onChange={(e) => set("profile", e.target.value)}
+          />
         </Field>
         <Field label="Industry">
-          <input className="studio-input" value={f.industry} onChange={(e) => set("industry", e.target.value)} />
+          <input
+            className="studio-input"
+            value={f.industry}
+            onChange={(e) => set("industry", e.target.value)}
+          />
         </Field>
         <Field label="Region">
-          <input className="studio-input" value={f.region} onChange={(e) => set("region", e.target.value)} />
+          <input
+            className="studio-input"
+            value={f.region}
+            onChange={(e) => set("region", e.target.value)}
+          />
         </Field>
         <Field label="Currency">
-          <input className="studio-input" value={f.currency} onChange={(e) => set("currency", e.target.value)} />
+          <input
+            className="studio-input"
+            value={f.currency}
+            onChange={(e) => set("currency", e.target.value)}
+          />
         </Field>
         <Field label="Assigned program">
-          <Select label="Assigned program" value={f.programId} options={domain.programs.map((p) => p.id)} onChange={(v) => set("programId", v)} />
+          <Select
+            label="Assigned program"
+            value={f.programId}
+            options={domain.programs.map((p) => p.id)}
+            onChange={(v) => set("programId", v)}
+          />
         </Field>
         <Field label="Authorized partner organizations">
           <div className="flex flex-wrap gap-3 pt-1 text-xs">
@@ -226,7 +308,12 @@ function RegisterEnvironment({ open, onClose }: { open: boolean; onClose: () => 
                     type="checkbox"
                     checked={f.orgs.includes(o.id)}
                     onChange={(e) =>
-                      setF({ ...f, orgs: e.target.checked ? [...f.orgs, o.id] : f.orgs.filter((x) => x !== o.id) })
+                      setF({
+                        ...f,
+                        orgs: e.target.checked
+                          ? [...f.orgs, o.id]
+                          : f.orgs.filter((x) => x !== o.id),
+                      })
                     }
                   />
                   {o.name}
@@ -237,7 +324,9 @@ function RegisterEnvironment({ open, onClose }: { open: boolean; onClose: () => 
       </div>
       {error && <div className="inline-error">{error}</div>}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
         <Button onClick={save}>
           <Database />
           Register

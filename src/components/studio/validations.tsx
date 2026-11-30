@@ -10,7 +10,10 @@ import { DataTable, errorText } from "./lab-ui";
 export function ValidationsPage() {
   const { domain, lab, transact, identity } = useStudio();
   const [error, setError] = useState("");
-  const list = contexts(domain, lab).map((c) => ({ ...c, s: contextStatus(lab, c.demandId, c.context) }));
+  const list = contexts(domain, lab).map((c) => ({
+    ...c,
+    s: contextStatus(lab, c.demandId, c.context),
+  }));
   const demandIds = [...new Set(list.map((c) => c.demandId))];
   return (
     <>
@@ -42,7 +45,12 @@ export function ValidationsPage() {
                   c.context,
                   c.s.revisionId || "No completed run",
                   ...c.s.states.map((x) => (
-                    <span key={x.dimension} title={x.record ? `${x.record.reviewer} · ${orgName(x.record.reviewerOrgId)}` : ""}>
+                    <span
+                      key={x.dimension}
+                      title={
+                        x.record ? `${x.record.reviewer} · ${orgName(x.record.reviewerOrgId)}` : ""
+                      }
+                    >
                       <Badge>{x.state}</Badge>
                     </span>
                   )),
@@ -50,7 +58,9 @@ export function ValidationsPage() {
                     <Badge key="v">Validated</Badge>
                   ) : (
                     <span key="v" className="text-[10px] text-muted-foreground">
-                      {c.s.previousMark ? `Previously validated ${c.s.previousMark.revisionId}; ` : ""}
+                      {c.s.previousMark
+                        ? `Previously validated ${c.s.previousMark.revisionId}; `
+                        : ""}
                       {c.s.blockers.length} open item{c.s.blockers.length === 1 ? "" : "s"}
                     </span>
                   ),
@@ -78,20 +88,35 @@ export function ValidationsPage() {
             </Panel>
           );
         })}
-        <Panel title="Validation records" description="Append-only history; earlier decisions remain on the revision they reviewed.">
+        <Panel
+          title="Validation records"
+          description="Append-only history; earlier decisions remain on the revision they reviewed."
+        >
           <DataTable
-            columns={["Record", "Context", "Revision", "Fixture", "Dimension", "Decision", "Reviewer", "Comments", "Timestamp"]}
-            rows={[...lab.validations].reverse().map((v) => [
-              v.id,
-              `${v.demandId} · ${v.context}`,
-              v.revisionId,
-              v.fixtureVersion,
-              v.dimension,
-              <Badge key="d">{v.decision}</Badge>,
-              `${v.reviewer} · ${orgName(v.reviewerOrgId)}`,
-              v.justification ? `${v.comments} (Justification: ${v.justification})` : v.comments,
-              v.timestamp.slice(0, 16).replace("T", " "),
-            ])}
+            columns={[
+              "Record",
+              "Context",
+              "Revision",
+              "Fixture",
+              "Dimension",
+              "Decision",
+              "Reviewer",
+              "Comments",
+              "Timestamp",
+            ]}
+            rows={[...lab.validations]
+              .reverse()
+              .map((v) => [
+                v.id,
+                `${v.demandId} · ${v.context}`,
+                v.revisionId,
+                v.fixtureVersion,
+                v.dimension,
+                <Badge key="d">{v.decision}</Badge>,
+                `${v.reviewer} · ${orgName(v.reviewerOrgId)}`,
+                v.justification ? `${v.comments} (Justification: ${v.justification})` : v.comments,
+                v.timestamp.slice(0, 16).replace("T", " "),
+              ])}
           />
         </Panel>
       </div>

@@ -34,4 +34,9 @@ use the editor.
 - Expose only the AI service and availability to screens, not its repository; dashboard discovery counts must respect service failures.
 - Apply versioned synthetic connector-demo restoration inside the mock adapter once, so existing browser references gain the demo without resetting subsequent exploration.
 - Persist the synthetic reference in browser storage after hydration because Cloud was declined; do not represent this as shared storage or production authorization.
-- Keep Phase 1 transitions restricted to discovery stages; later validation, publication and graduation gates remain unavailable.
+- Keep demand lifecycle transitions to discovery stages; Phase 2 adds validation readiness only, while graduation, Golden Cases and release stay unavailable.
+- Run all experimentation (internal Workbench and partner Explore) through the single ExperimentationService in src/lib/studio/lab.ts so environment authorization and revision history hold everywhere.
+- Enforce partner visibility in lab.ts partner* functions that return partner-facing DTOs; screens never filter internal records themselves, because hiding navigation is not access control.
+- Store fixture datasets once in fixtures.ts and reference them by ID and version; experiments record versions instead of copying data.
+- Keep validation records append-only and scoped to an answer revision plus connector context, so a new revision never inherits earlier approval.
+- Reference partner role permissions through the mock DevHarmony contract (permits), not a local permission table.

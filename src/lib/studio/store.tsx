@@ -30,8 +30,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           Array.isArray(domain.programs) &&
           Array.isArray(domain.demands) &&
           Array.isArray(repository.entities)
-        )
-        {
+        ) {
           const restored = withPhase2Domain({
             ...domain,
             programs: domain.programs.map((p) => ({
@@ -90,8 +89,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         storageError,
         lab: state.lab,
         identity: identity(state.lab.identityId),
-        setIdentityId: (identityId) =>
-          setState((s) => ({ ...s, lab: { ...s.lab, identityId } })),
+        setIdentityId: (identityId) => setState((s) => ({ ...s, lab: { ...s.lab, identityId } })),
         transact,
       }}
     >

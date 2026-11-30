@@ -86,7 +86,9 @@ describe("Phase 2 acceptance scenarios", () => {
   });
   it("AC-16 keeps both revisions and their feedback after a revision", () => {
     const { lab } = setup();
-    const exp = lab.experiments.find((e) => e.demandId === "DEM-P02" && e.context === "TallyPrime")!;
+    const exp = lab.experiments.find(
+      (e) => e.demandId === "DEM-P02" && e.context === "TallyPrime",
+    )!;
     expect(exp.runs.map((r) => r.methodId)).toEqual(["MTH-COLL-BAL-1", "MTH-COLL-AGE-2"]);
     expect(exp.runs[0]!.result.rows[0]![1]).not.toBe(exp.runs[1]!.result.rows[0]![1]);
     expect(lab.feedback.filter((f) => f.revisionId === exp.runs[0]!.id)).toHaveLength(1);
@@ -128,7 +130,9 @@ describe("Phase 2 acceptance scenarios", () => {
   });
   it("AC-20 partner business validation leaves data and technical unchanged", () => {
     const { lab } = setup();
-    const exp = lab.experiments.find((e) => e.demandId === "DEM-P01" && e.context === "TallyPrime")!;
+    const exp = lab.experiments.find(
+      (e) => e.demandId === "DEM-P01" && e.context === "TallyPrime",
+    )!;
     recordValidation(lab, km, {
       experimentId: exp.id,
       revisionId: exp.runs[0]!.id,
@@ -151,7 +155,9 @@ describe("Phase 2 acceptance scenarios", () => {
   it("AC-21 a new revision does not inherit prior approval", () => {
     const { lab, domain } = setup();
     expect(contextStatus(lab, "DEM-P02", "TallyPrime").validated).toBe(true);
-    const exp = lab.experiments.find((e) => e.demandId === "DEM-P02" && e.context === "TallyPrime")!;
+    const exp = lab.experiments.find(
+      (e) => e.demandId === "DEM-P02" && e.context === "TallyPrime",
+    )!;
     new MockExperimentationService(lab, domain, () => "2027-01-01T00:00:00Z").run(exp.id, ar, {
       methodId: "MTH-COLL-BAL-1",
     });
@@ -230,7 +236,12 @@ describe("Phase 2 acceptance scenarios", () => {
       }),
     ).toThrow(/not assigned/);
     expect(() =>
-      addFeedback(lab, ar, { experimentId: qb.id, revisionId: "missing", type: "Incorrect", comments: "" }),
+      addFeedback(lab, ar, {
+        experimentId: qb.id,
+        revisionId: "missing",
+        type: "Incorrect",
+        comments: "",
+      }),
     ).toThrow(/existing answer revision/);
   });
 });

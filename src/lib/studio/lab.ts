@@ -1,6 +1,6 @@
 // Phase 2 experimentation, partner collaboration and validation records.
 // Visibility and permission rules are enforced in these service functions, not in navigation.
-import { id as newId, stamp, makeSubmission, type Domain, type Submission } from "./model";
+import { stamp, makeSubmission, type Domain, type Submission } from "./model";
 import { mockDevHarmony } from "./services";
 import {
   fixtures,
@@ -112,7 +112,12 @@ export interface Method {
   workflow: boolean;
 }
 export const methods: Method[] = [
-  { id: "MTH-AR-OVERDUE-1", name: "Overdue invoice retrieval", demandId: "DEM-P01", workflow: false },
+  {
+    id: "MTH-AR-OVERDUE-1",
+    name: "Overdue invoice retrieval",
+    demandId: "DEM-P01",
+    workflow: false,
+  },
   {
     id: "MTH-COLL-BAL-1",
     name: "Collection priority · outstanding balance",
@@ -388,54 +393,53 @@ export function seedEnvironments(): TestEnvironment[] {
     },
   ];
 }
-const catalogueSeed: [string, string, string, string, string, string[], "Draft" | "Published"][] =
+const catalogueSeed: [string, string, string, string, string, string[], "Draft" | "Published"][] = [
   [
-    [
-      "DEM-P01",
-      "MTH-AR-OVERDUE-1",
-      "Which customer invoices are overdue?",
-      "Reduce overdue receivables and improve visibility.",
-      "Accounts Receivable",
-      ["TALLY-IN-01", "TALLY-IN-02", "QB-US-01", "QB-US-02"],
-      "Published",
-    ],
-    [
-      "DEM-P02",
-      "MTH-COLL-AGE-2",
-      "Which customers should I prioritize for collections?",
-      "Focus collections on the highest-impact customers.",
-      "Accounts Receivable",
-      ["TALLY-IN-01", "QB-US-01"],
-      "Published",
-    ],
-    [
-      "DEM-P03",
-      "MTH-CASH-RECON-1",
-      "Why am I short of cash despite making a profit?",
-      "Understand cash constraints despite profitability.",
-      "Cash Flow And Liquidity",
-      ["TALLY-IN-01", "QB-US-01", "QB-US-02"],
-      "Published",
-    ],
-    [
-      "DEM-P04",
-      "MTH-DUP-SUP-1",
-      "Are there any potentially duplicate supplier invoices?",
-      "Prevent duplicate payments and improve accounting integrity.",
-      "Accounting Integrity",
-      ["TALLY-IN-01", "QB-US-01"],
-      "Draft",
-    ],
-    [
-      "DEM-P05",
-      "MTH-TASK-SIM-1",
-      "Create follow-up tasks for the customers who should be prioritized for collections.",
-      "Coordinate collection activity across accounting and CRM.",
-      "Collections Workflow",
-      ["AURUMI-TASKS-SIM"],
-      "Published",
-    ],
-  ];
+    "DEM-P01",
+    "MTH-AR-OVERDUE-1",
+    "Which customer invoices are overdue?",
+    "Reduce overdue receivables and improve visibility.",
+    "Accounts Receivable",
+    ["TALLY-IN-01", "TALLY-IN-02", "QB-US-01", "QB-US-02"],
+    "Published",
+  ],
+  [
+    "DEM-P02",
+    "MTH-COLL-AGE-2",
+    "Which customers should I prioritize for collections?",
+    "Focus collections on the highest-impact customers.",
+    "Accounts Receivable",
+    ["TALLY-IN-01", "QB-US-01"],
+    "Published",
+  ],
+  [
+    "DEM-P03",
+    "MTH-CASH-RECON-1",
+    "Why am I short of cash despite making a profit?",
+    "Understand cash constraints despite profitability.",
+    "Cash Flow And Liquidity",
+    ["TALLY-IN-01", "QB-US-01", "QB-US-02"],
+    "Published",
+  ],
+  [
+    "DEM-P04",
+    "MTH-DUP-SUP-1",
+    "Are there any potentially duplicate supplier invoices?",
+    "Prevent duplicate payments and improve accounting integrity.",
+    "Accounting Integrity",
+    ["TALLY-IN-01", "QB-US-01"],
+    "Draft",
+  ],
+  [
+    "DEM-P05",
+    "MTH-TASK-SIM-1",
+    "Create follow-up tasks for the customers who should be prioritized for collections.",
+    "Coordinate collection activity across accounting and CRM.",
+    "Collections Workflow",
+    ["AURUMI-TASKS-SIM"],
+    "Published",
+  ],
+];
 
 // ---------- Experimentation service ----------
 export interface NewExperiment {
@@ -640,7 +644,8 @@ function limitation(message: string): RunResult {
     limitations: [message],
   };
 }
-const synthetic = "Experimental answer generated from a synthetic fixture; not live accounting data.";
+const synthetic =
+  "Experimental answer generated from a synthetic fixture; not live accounting data.";
 function execute(
   methodId: string,
   e: TestEnvironment,
@@ -766,23 +771,45 @@ function execute(
           ? `Prioritize ${list[0]?.customer} first. Ranking combines overdue balance, ageing and recorded payment behaviour (synthetic rule).`
           : `Prioritize ${list[0]?.customer} first. Ranking uses outstanding overdue balance only (synthetic rule).`,
         columns: weighted
-          ? ["Rank", "Customer", "Overdue balance", "Oldest days overdue", "Payment behaviour", "Score", "Reason"]
-          : ["Rank", "Customer", "Overdue balance", "Oldest days overdue", "Payment behaviour", "Reason"],
-        rows: list.map((p) =>
-          [
-            String(p.rank),
-            p.customer,
-            money(fx, p.overdue),
-            String(p.oldestDays),
-            p.behaviour.label,
-            ...(weighted ? [String(p.score)] : []),
-            p.reason,
-          ],
-        ),
+          ? [
+              "Rank",
+              "Customer",
+              "Overdue balance",
+              "Oldest days overdue",
+              "Payment behaviour",
+              "Score",
+              "Reason",
+            ]
+          : [
+              "Rank",
+              "Customer",
+              "Overdue balance",
+              "Oldest days overdue",
+              "Payment behaviour",
+              "Reason",
+            ],
+        rows: list.map((p) => [
+          String(p.rank),
+          p.customer,
+          money(fx, p.overdue),
+          String(p.oldestDays),
+          p.behaviour.label,
+          ...(weighted ? [String(p.score)] : []),
+          p.reason,
+        ]),
         figures: [
           { label: "Customers with overdue balances", value: String(list.length) },
-          { label: "Total overdue", value: money(fx, list.reduce((s, p) => s + p.overdue, 0)) },
-          { label: "Prioritization rule", value: weighted ? "Synthetic 50/30/20 weighting" : "Balance only" },
+          {
+            label: "Total overdue",
+            value: money(
+              fx,
+              list.reduce((s, p) => s + p.overdue, 0),
+            ),
+          },
+          {
+            label: "Prioritization rule",
+            value: weighted ? "Synthetic 50/30/20 weighting" : "Balance only",
+          },
         ],
         evidence: list.map(
           (p) =>
@@ -799,7 +826,10 @@ function execute(
   }
   if (methodId === "MTH-CASH-RECON-1") {
     const r = cashReconciliation(fx);
-    const drags = r.lines.slice(1).filter((l) => l.amount < 0).sort((a, b) => a.amount - b.amount);
+    const drags = r.lines
+      .slice(1)
+      .filter((l) => l.amount < 0)
+      .sort((a, b) => a.amount - b.amount);
     return {
       related: [],
       result: {
@@ -807,7 +837,9 @@ function execute(
         answer: `The business made a net profit of ${money(fx, r.netProfit)}, but cash moved by ${money(fx, r.netCashMovement)}. The largest drains were ${drags
           .slice(0, 2)
           .map((d) => `${d.label.toLowerCase()} (${money(fx, -d.amount)})`)
-          .join(" and ")}. Profit is recorded when sales are invoiced, while cash arrives only when customers pay.`,
+          .join(
+            " and ",
+          )}. Profit is recorded when sales are invoiced, while cash arrives only when customers pay.`,
         columns: ["Reconciliation line", "Amount"],
         rows: [
           ...r.lines.map((l) => [l.label, money(fx, l.amount)]),
@@ -843,7 +875,15 @@ function execute(
       answer: groups.length
         ? `${groups.length} groups of potentially duplicate supplier invoices were flagged for review. These are potential duplicates, not confirmed accounting errors.`
         : "No potentially duplicate supplier invoices were flagged.",
-      columns: ["Group", "Supplier", "Bill", "Supplier invoice no.", "Amount", "Invoice date", "Reason flagged"],
+      columns: [
+        "Group",
+        "Supplier",
+        "Bill",
+        "Supplier invoice no.",
+        "Amount",
+        "Invoice date",
+        "Reason flagged",
+      ],
       rows: groups.flatMap((g, i) =>
         g.bills.map((b) => [
           `G${i + 1}`,
@@ -859,7 +899,10 @@ function execute(
         { label: "Potential duplicate groups", value: String(groups.length) },
         {
           label: "Value under review",
-          value: money(fx, groups.reduce((s, g) => s + (g.bills[1]?.amount ?? 0), 0)),
+          value: money(
+            fx,
+            groups.reduce((s, g) => s + (g.bills[1]?.amount ?? 0), 0),
+          ),
         },
       ],
       evidence: groups.map((g) => `${ref}: ${g.bills.map((b) => b.ref).join(", ")}`),
@@ -876,6 +919,11 @@ function execute(
 }
 
 // ---------- Feedback and validation ----------
+// Sequential IDs keep seeded records deterministic between server render and browser.
+function nextId(lab: Lab, prefix: string) {
+  lab.sequence += 1;
+  return `${prefix}-${String(lab.sequence).padStart(4, "0")}`;
+}
 export function addFeedback(
   lab: Lab,
   actor: Identity,
@@ -900,7 +948,7 @@ export function addFeedback(
       throw new Error("This experiment is not assigned to your organization.");
   }
   const f: Feedback = {
-    id: newId("FBK"),
+    id: nextId(lab, "FBK"),
     experimentId: exp.id,
     revisionId: input.revisionId,
     reviewer: actor.name,
@@ -967,7 +1015,7 @@ export function recordValidation(
       throw new Error("A justification is required for Not Applicable.");
   }
   const record: ValidationRecord = {
-    id: newId("VAL"),
+    id: nextId(lab, "VAL"),
     demandId: exp.demandId,
     experimentId: exp.id,
     revisionId: run.id,
@@ -1023,27 +1071,35 @@ export function contextStatus(lab: Lab, demandId: string, context: string) {
     previousMark: mark && !validated ? mark : undefined,
   };
 }
-export function markValidated(lab: Lab, actor: Identity, demandId: string, context: string) {
+export function markValidated(
+  lab: Lab,
+  actor: Identity,
+  demandId: string,
+  context: string,
+  clock = stamp,
+) {
   if (!permits(actor, "context.validate"))
     throw new Error("Only authorized Aurumi personnel can mark a context Validated.");
   const status = contextStatus(lab, demandId, context);
-  if (!status.eligible)
-    throw new Error(`Cannot mark Validated: ${status.blockers.join(" ")}`);
+  if (!status.eligible) throw new Error(`Cannot mark Validated: ${status.blockers.join(" ")}`);
   if (status.validated) return;
   lab.marks.push({
-    id: newId("VLD"),
+    id: nextId(lab, "VLD"),
     demandId,
     context,
     revisionId: status.revisionId,
     by: actor.name,
-    at: stamp(),
+    at: clock(),
   });
 }
 export function contexts(domain: Domain, lab: Lab) {
   const list: { demandId: string; title: string; programIds: string[]; context: string }[] = [];
   domain.demands.forEach((d) => {
     const used = [
-      ...new Set([...d.connectors, ...lab.experiments.filter((e) => e.demandId === d.id).map((e) => e.context)]),
+      ...new Set([
+        ...d.connectors,
+        ...lab.experiments.filter((e) => e.demandId === d.id).map((e) => e.context),
+      ]),
     ];
     if (!lab.experiments.some((e) => e.demandId === d.id)) return;
     used.forEach((context) =>
@@ -1147,8 +1203,10 @@ export function partnerStatus(lab: Lab, domain: Domain, sub: Submission, orgId: 
   );
   const ctx = [...new Set(mine.map((e) => e.context))].map((c) => contextStatus(lab, demand.id, c));
   if (ctx.some((c) => c.validated)) return "Accepted";
-  if (ctx.some((c) => c.states.some((s) => s.state === "Changes Requested"))) return "Being Refined";
-  if (ctx.some((c) => c.states[0]?.state === "Pending" && c.revisionId)) return "Ready for Your Review";
+  if (ctx.some((c) => c.states.some((s) => s.state === "Changes Requested")))
+    return "Being Refined";
+  if (ctx.some((c) => c.states[0]?.state === "Pending" && c.revisionId))
+    return "Ready for Your Review";
   if (demand.status === "Under Exploration" || mine.length) return "Being Explored";
   return "Under Review";
 }
@@ -1178,10 +1236,17 @@ export function partnerSubmit(
   lab: Lab,
   domain: Domain,
   actor: Identity,
-  input: { text: string; kind: string; programId: string; suggestedPriority: string; context: string },
+  input: {
+    text: string;
+    kind: string;
+    programId: string;
+    suggestedPriority: string;
+    context: string;
+  },
 ) {
   requirePartner(actor);
-  if (!permits(actor, "partner.contribute")) throw new Error("Your role cannot submit contributions.");
+  if (!permits(actor, "partner.contribute"))
+    throw new Error("Your role cannot submit contributions.");
   if (lab.inactiveIdentityIds.includes(actor.id))
     throw new Error("This demonstration participant has been deactivated.");
   const proposal = input.kind === "New Demand Program proposal";
@@ -1196,7 +1261,9 @@ export function partnerSubmit(
     context: `${input.kind}${input.context.trim() ? ` · ${input.context.trim()}` : ""}`,
     suggestedPriority: input.suggestedPriority,
     visibility: "Partner Private",
-    history: [`Partner contribution received from ${orgName(actor.orgId)}; original wording preserved.`],
+    history: [
+      `Partner contribution received from ${orgName(actor.orgId)}; original wording preserved.`,
+    ],
   });
   domain.submissions.unshift(sub);
   return sub;
@@ -1221,7 +1288,8 @@ export function partnerExperiments(lab: Lab, actor: Identity) {
         referenceDate: r.referenceDate,
         status: r.status,
         result: r.result,
-        validated: contextStatus(lab, e.demandId, e.context).validated &&
+        validated:
+          contextStatus(lab, e.demandId, e.context).validated &&
           contextStatus(lab, e.demandId, e.context).revisionId === r.id,
       })),
       feedback: lab.feedback
@@ -1248,31 +1316,48 @@ export function partnerExperiments(lab: Lab, actor: Identity) {
             v.dimension === "Business validation" &&
             v.reviewerOrgId === actor.orgId,
         )
-        .map((v) => ({ revisionId: v.revisionId, decision: v.decision, reviewer: v.reviewer, timestamp: v.timestamp, comments: v.comments })),
+        .map((v) => ({
+          revisionId: v.revisionId,
+          decision: v.decision,
+          reviewer: v.reviewer,
+          timestamp: v.timestamp,
+          comments: v.comments,
+        })),
     }));
 }
 export type PartnerExperiment = ReturnType<typeof partnerExperiments>[number];
 
 // ---------- Dashboard metrics derived from state ----------
 export function labMetrics(domain: Domain, lab: Lab) {
-  const all = contexts(domain, lab).map((c) => ({ ...c, ...contextStatus(lab, c.demandId, c.context) }));
+  const all = contexts(domain, lab).map((c) => ({
+    ...c,
+    ...contextStatus(lab, c.demandId, c.context),
+  }));
   const runs = lab.experiments.reduce((s, e) => s + e.runs.length, 0);
   return {
     experiments: lab.experiments.length,
     runs,
-    awaitingReview: all.filter((c) => c.revisionId && c.states.some((s) => s.state === "Pending")).length,
-    partnerContributions: domain.submissions.filter((s) => s.source === "Partner submission").length,
+    awaitingReview: all.filter((c) => c.revisionId && c.states.some((s) => s.state === "Pending"))
+      .length,
+    partnerContributions: domain.submissions.filter((s) => s.source === "Partner submission")
+      .length,
     assignedCases: all.reduce(
       (s, c) => s + c.states.filter((x) => x.state === "Pending" && c.revisionId).length,
       0,
     ),
-    changesRequested: all.filter((c) => c.states.some((s) => s.state === "Changes Requested")).length,
+    changesRequested: all.filter((c) => c.states.some((s) => s.state === "Changes Requested"))
+      .length,
     validated: all.filter((c) => c.validated).length,
     contexts: all,
     programs: domain.programs
       .map((p) => {
         const mine = all.filter((c) => c.programIds.includes(p.id));
-        return { id: p.id, name: p.name, total: mine.length, validated: mine.filter((c) => c.validated).length };
+        return {
+          id: p.id,
+          name: p.name,
+          total: mine.length,
+          validated: mine.filter((c) => c.validated).length,
+        };
       })
       .filter((p) => p.total),
     connectors: [...new Set(all.map((c) => c.context))].map((name) => ({
@@ -1308,7 +1393,9 @@ export function phase2Submissions(): Submission[] {
       connector: "TallyPrime",
       context: "Question · Month-end receivables review for wholesale clients.",
       suggestedPriority: "High",
-      history: ["Partner contribution received from Northstar Advisory; original wording preserved."],
+      history: [
+        "Partner contribution received from Northstar Advisory; original wording preserved.",
+      ],
     },
     {
       ...base,
@@ -1321,7 +1408,9 @@ export function phase2Submissions(): Submission[] {
       connector: "QuickBooks Online",
       context: "Question · Client advisory calls on collections.",
       suggestedPriority: "Medium",
-      history: ["Partner contribution received from Meridian Partners; original wording preserved."],
+      history: [
+        "Partner contribution received from Meridian Partners; original wording preserved.",
+      ],
     },
   ];
 }
@@ -1340,22 +1429,32 @@ export function seedLab(domain: Domain): Lab {
       { programId: "PRG-001", orgId: "ORG-MER" },
     ],
     inactiveIdentityIds: [],
-    catalogue: catalogueSeed.map(([demandId, methodId, question, outcome, category, envs, status], i) => ({
-      id: `CAT-00${i + 1}`,
-      programId: "PRG-001",
-      question,
-      outcome,
-      category,
-      connectors: [...new Set(envs.flatMap((x) => seedEnvironments().find((e) => e.id === x)?.connectors ?? []))],
-      environmentIds: envs,
-      maturity: "Experimental",
-      guidance: "Answers are experimental and generated from synthetic fixtures.",
-      demandId,
-      intentId: domain.demands.find((d) => d.id === demandId)?.entityIds[0] ?? "",
-      methodId,
-      status,
-      history: [status === "Published" ? "Published to PRG-001 partner catalogue (not production Aura)." : "Draft; internal only."],
-    })),
+    catalogue: catalogueSeed.map(
+      ([demandId, methodId, question, outcome, category, envs, status], i) => ({
+        id: `CAT-00${i + 1}`,
+        programId: "PRG-001",
+        question,
+        outcome,
+        category,
+        connectors: [
+          ...new Set(
+            envs.flatMap((x) => seedEnvironments().find((e) => e.id === x)?.connectors ?? []),
+          ),
+        ],
+        environmentIds: envs,
+        maturity: "Experimental",
+        guidance: "Answers are experimental and generated from synthetic fixtures.",
+        demandId,
+        intentId: domain.demands.find((d) => d.id === demandId)?.entityIds[0] ?? "",
+        methodId,
+        status,
+        history: [
+          status === "Published"
+            ? "Published to PRG-001 partner catalogue (not production Aura)."
+            : "Draft; internal only.",
+        ],
+      }),
+    ),
     experiments: [],
     feedback: [],
     validations: [],
@@ -1368,33 +1467,125 @@ export function seedLab(domain: Domain): Lab {
     mc = identity("USR-MC"),
     km = identity("PTN-KM"),
     er = identity("PTN-ER");
-  const make = (demandId: string, envId: string, methodId: string, question: string, orgs: string[], parameters = {}) => {
+  const make = (
+    demandId: string,
+    envId: string,
+    methodId: string,
+    question: string,
+    orgs: string[],
+    parameters = {},
+  ) => {
     const e = svc.create(ar, { demandId, environmentId: envId, methodId, question, parameters });
     e.assignedOrgIds = orgs;
     svc.run(e.id, ar);
     return e;
   };
-  make("DEM-P01", "TALLY-IN-01", "MTH-AR-OVERDUE-1", "Which customer invoices are overdue?", ["ORG-NSA"]);
-  make("DEM-P01", "QB-US-01", "MTH-AR-OVERDUE-1", "Which customer invoices are overdue?", ["ORG-MER"]);
-  const p2 = make("DEM-P02", "TALLY-IN-01", "MTH-COLL-BAL-1", "Which customers should I prioritize for collections?", ["ORG-NSA"]);
-  addFeedback(lab, km, {
-    experimentId: p2.id,
-    revisionId: p2.runs[0]!.id,
-    type: "Improvement Suggested",
-    rating: 3,
-    comments: "Balance alone ranks a reliable payer first. We chase the oldest, habitually late accounts first.",
-    requestedChanges: "Include ageing and payment history in the ranking.",
-  }, clock);
+  make("DEM-P01", "TALLY-IN-01", "MTH-AR-OVERDUE-1", "Which customer invoices are overdue?", [
+    "ORG-NSA",
+  ]);
+  make("DEM-P01", "QB-US-01", "MTH-AR-OVERDUE-1", "Which customer invoices are overdue?", [
+    "ORG-MER",
+  ]);
+  const p2 = make(
+    "DEM-P02",
+    "TALLY-IN-01",
+    "MTH-COLL-BAL-1",
+    "Which customers should I prioritize for collections?",
+    ["ORG-NSA"],
+  );
+  addFeedback(
+    lab,
+    km,
+    {
+      experimentId: p2.id,
+      revisionId: p2.runs[0]!.id,
+      type: "Improvement Suggested",
+      rating: 3,
+      comments:
+        "Balance alone ranks a reliable payer first. We chase the oldest, habitually late accounts first.",
+      requestedChanges: "Include ageing and payment history in the ranking.",
+    },
+    clock,
+  );
   svc.run(p2.id, ar, { methodId: "MTH-COLL-AGE-2" });
   const r2 = p2.runs[1]!.id;
-  recordValidation(lab, km, { experimentId: p2.id, revisionId: r2, dimension: "Business validation", decision: "Accepted", comments: "Ranking now matches how our collections team works." }, clock);
-  recordValidation(lab, ar, { experimentId: p2.id, revisionId: r2, dimension: "Data verification", decision: "Accepted", comments: "Balances and ageing reconcile to FX-TALLY-IN-01 v1.0.0." }, clock);
-  recordValidation(lab, mc, { experimentId: p2.id, revisionId: r2, dimension: "Technical validation", decision: "Accepted", comments: "Reproducible; required Tally ledgers available." }, clock);
-  markValidated(lab, ar, "DEM-P02", "TallyPrime");
-  const q2 = make("DEM-P02", "QB-US-01", "MTH-COLL-AGE-2", "Which customers should I prioritize for collections?", ["ORG-MER"]);
-  recordValidation(lab, er, { experimentId: q2.id, revisionId: q2.runs[0]!.id, dimension: "Business validation", decision: "Changes Requested", comments: "Please show the contact owner for each customer." }, clock);
-  make("DEM-P03", "TALLY-IN-01", "MTH-CASH-RECON-1", "Why am I short of cash despite making a profit?", ["ORG-NSA"]);
-  make("DEM-P04", "QB-US-01", "MTH-DUP-SUP-1", "Are there any potentially duplicate supplier invoices?", []);
-  make("DEM-P05", "AURUMI-TASKS-SIM", "MTH-TASK-SIM-1", "Create follow-up tasks for the customers who should be prioritized for collections.", ["ORG-NSA"], { sourceEnvironmentId: "TALLY-IN-01" });
+  recordValidation(
+    lab,
+    km,
+    {
+      experimentId: p2.id,
+      revisionId: r2,
+      dimension: "Business validation",
+      decision: "Accepted",
+      comments: "Ranking now matches how our collections team works.",
+    },
+    clock,
+  );
+  recordValidation(
+    lab,
+    ar,
+    {
+      experimentId: p2.id,
+      revisionId: r2,
+      dimension: "Data verification",
+      decision: "Accepted",
+      comments: "Balances and ageing reconcile to FX-TALLY-IN-01 v1.0.0.",
+    },
+    clock,
+  );
+  recordValidation(
+    lab,
+    mc,
+    {
+      experimentId: p2.id,
+      revisionId: r2,
+      dimension: "Technical validation",
+      decision: "Accepted",
+      comments: "Reproducible; required Tally ledgers available.",
+    },
+    clock,
+  );
+  markValidated(lab, ar, "DEM-P02", "TallyPrime", clock);
+  const q2 = make(
+    "DEM-P02",
+    "QB-US-01",
+    "MTH-COLL-AGE-2",
+    "Which customers should I prioritize for collections?",
+    ["ORG-MER"],
+  );
+  recordValidation(
+    lab,
+    er,
+    {
+      experimentId: q2.id,
+      revisionId: q2.runs[0]!.id,
+      dimension: "Business validation",
+      decision: "Changes Requested",
+      comments: "Please show the contact owner for each customer.",
+    },
+    clock,
+  );
+  make(
+    "DEM-P03",
+    "TALLY-IN-01",
+    "MTH-CASH-RECON-1",
+    "Why am I short of cash despite making a profit?",
+    ["ORG-NSA"],
+  );
+  make(
+    "DEM-P04",
+    "QB-US-01",
+    "MTH-DUP-SUP-1",
+    "Are there any potentially duplicate supplier invoices?",
+    [],
+  );
+  make(
+    "DEM-P05",
+    "AURUMI-TASKS-SIM",
+    "MTH-TASK-SIM-1",
+    "Create follow-up tasks for the customers who should be prioritized for collections.",
+    ["ORG-NSA"],
+    { sourceEnvironmentId: "TALLY-IN-01" },
+  );
   return lab;
 }

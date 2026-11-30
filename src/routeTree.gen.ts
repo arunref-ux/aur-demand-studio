@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdministrationRouteImport } from './routes/administration'
 import { Route as ArchiveRouteImport } from './routes/archive'
+import { Route as CatalogueRouteImport } from './routes/catalogue'
 import { Route as DemandsRouteImport } from './routes/demands'
 import { Route as DiscoveryRouteImport } from './routes/discovery'
 import { Route as ExperimentationRouteImport } from './routes/experimentation'
@@ -20,6 +21,12 @@ import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as ProgramsRouteImport } from './routes/programs'
 import { Route as TestEnvironmentsRouteImport } from './routes/test-environments'
 import { Route as ValidationsRouteImport } from './routes/validations'
+import { Route as PartnerIndexRouteImport } from './routes/partner.index'
+import { Route as PartnerCatalogueRouteImport } from './routes/partner.catalogue'
+import { Route as PartnerContributionsRouteImport } from './routes/partner.contributions'
+import { Route as PartnerExploreRouteImport } from './routes/partner.explore'
+import { Route as PartnerProgressRouteImport } from './routes/partner.progress'
+import { Route as PartnerReviewsRouteImport } from './routes/partner.reviews'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,6 +41,11 @@ const AdministrationRoute = AdministrationRouteImport.update({
 const ArchiveRoute = ArchiveRouteImport.update({
   id: '/archive',
   path: '/archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogueRoute = CatalogueRouteImport.update({
+  id: '/catalogue',
+  path: '/catalogue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemandsRoute = DemandsRouteImport.update({
@@ -76,11 +88,42 @@ const ValidationsRoute = ValidationsRouteImport.update({
   path: '/validations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartnerIndexRoute = PartnerIndexRouteImport.update({
+  id: '/partner/',
+  path: '/partner/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerCatalogueRoute = PartnerCatalogueRouteImport.update({
+  id: '/partner/catalogue',
+  path: '/partner/catalogue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerContributionsRoute = PartnerContributionsRouteImport.update({
+  id: '/partner/contributions',
+  path: '/partner/contributions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerExploreRoute = PartnerExploreRouteImport.update({
+  id: '/partner/explore',
+  path: '/partner/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerProgressRoute = PartnerProgressRouteImport.update({
+  id: '/partner/progress',
+  path: '/partner/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerReviewsRoute = PartnerReviewsRouteImport.update({
+  id: '/partner/reviews',
+  path: '/partner/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/administration': typeof AdministrationRoute
   '/archive': typeof ArchiveRoute
+  '/catalogue': typeof CatalogueRoute
   '/demands': typeof DemandsRoute
   '/discovery': typeof DiscoveryRoute
   '/experimentation': typeof ExperimentationRoute
@@ -89,11 +132,18 @@ export interface FileRoutesByFullPath {
   '/programs': typeof ProgramsRoute
   '/test-environments': typeof TestEnvironmentsRoute
   '/validations': typeof ValidationsRoute
+  '/partner/catalogue': typeof PartnerCatalogueRoute
+  '/partner/contributions': typeof PartnerContributionsRoute
+  '/partner/explore': typeof PartnerExploreRoute
+  '/partner/progress': typeof PartnerProgressRoute
+  '/partner/reviews': typeof PartnerReviewsRoute
+  '/partner/': typeof PartnerIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/administration': typeof AdministrationRoute
   '/archive': typeof ArchiveRoute
+  '/catalogue': typeof CatalogueRoute
   '/demands': typeof DemandsRoute
   '/discovery': typeof DiscoveryRoute
   '/experimentation': typeof ExperimentationRoute
@@ -102,12 +152,19 @@ export interface FileRoutesByTo {
   '/programs': typeof ProgramsRoute
   '/test-environments': typeof TestEnvironmentsRoute
   '/validations': typeof ValidationsRoute
+  '/partner/catalogue': typeof PartnerCatalogueRoute
+  '/partner/contributions': typeof PartnerContributionsRoute
+  '/partner/explore': typeof PartnerExploreRoute
+  '/partner/progress': typeof PartnerProgressRoute
+  '/partner/reviews': typeof PartnerReviewsRoute
+  '/partner': typeof PartnerIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/administration': typeof AdministrationRoute
   '/archive': typeof ArchiveRoute
+  '/catalogue': typeof CatalogueRoute
   '/demands': typeof DemandsRoute
   '/discovery': typeof DiscoveryRoute
   '/experimentation': typeof ExperimentationRoute
@@ -116,6 +173,12 @@ export interface FileRoutesById {
   '/programs': typeof ProgramsRoute
   '/test-environments': typeof TestEnvironmentsRoute
   '/validations': typeof ValidationsRoute
+  '/partner/catalogue': typeof PartnerCatalogueRoute
+  '/partner/contributions': typeof PartnerContributionsRoute
+  '/partner/explore': typeof PartnerExploreRoute
+  '/partner/progress': typeof PartnerProgressRoute
+  '/partner/reviews': typeof PartnerReviewsRoute
+  '/partner/': typeof PartnerIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -123,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/administration'
     | '/archive'
+    | '/catalogue'
     | '/demands'
     | '/discovery'
     | '/experimentation'
@@ -131,11 +195,18 @@ export interface FileRouteTypes {
     | '/programs'
     | '/test-environments'
     | '/validations'
+    | '/partner/catalogue'
+    | '/partner/contributions'
+    | '/partner/explore'
+    | '/partner/progress'
+    | '/partner/reviews'
+    | '/partner/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/administration'
     | '/archive'
+    | '/catalogue'
     | '/demands'
     | '/discovery'
     | '/experimentation'
@@ -144,11 +215,18 @@ export interface FileRouteTypes {
     | '/programs'
     | '/test-environments'
     | '/validations'
+    | '/partner/catalogue'
+    | '/partner/contributions'
+    | '/partner/explore'
+    | '/partner/progress'
+    | '/partner/reviews'
+    | '/partner'
   id:
     | '__root__'
     | '/'
     | '/administration'
     | '/archive'
+    | '/catalogue'
     | '/demands'
     | '/discovery'
     | '/experimentation'
@@ -157,12 +235,19 @@ export interface FileRouteTypes {
     | '/programs'
     | '/test-environments'
     | '/validations'
+    | '/partner/catalogue'
+    | '/partner/contributions'
+    | '/partner/explore'
+    | '/partner/progress'
+    | '/partner/reviews'
+    | '/partner/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdministrationRoute: typeof AdministrationRoute
   ArchiveRoute: typeof ArchiveRoute
+  CatalogueRoute: typeof CatalogueRoute
   DemandsRoute: typeof DemandsRoute
   DiscoveryRoute: typeof DiscoveryRoute
   ExperimentationRoute: typeof ExperimentationRoute
@@ -171,6 +256,12 @@ export interface RootRouteChildren {
   ProgramsRoute: typeof ProgramsRoute
   TestEnvironmentsRoute: typeof TestEnvironmentsRoute
   ValidationsRoute: typeof ValidationsRoute
+  PartnerCatalogueRoute: typeof PartnerCatalogueRoute
+  PartnerContributionsRoute: typeof PartnerContributionsRoute
+  PartnerExploreRoute: typeof PartnerExploreRoute
+  PartnerProgressRoute: typeof PartnerProgressRoute
+  PartnerReviewsRoute: typeof PartnerReviewsRoute
+  PartnerIndexRoute: typeof PartnerIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -194,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: '/archive'
       fullPath: '/archive'
       preLoaderRoute: typeof ArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalogue': {
+      id: '/catalogue'
+      path: '/catalogue'
+      fullPath: '/catalogue'
+      preLoaderRoute: typeof CatalogueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demands': {
@@ -252,6 +350,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ValidationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/partner/': {
+      id: '/partner/'
+      path: '/partner'
+      fullPath: '/partner/'
+      preLoaderRoute: typeof PartnerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/catalogue': {
+      id: '/partner/catalogue'
+      path: '/partner/catalogue'
+      fullPath: '/partner/catalogue'
+      preLoaderRoute: typeof PartnerCatalogueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/contributions': {
+      id: '/partner/contributions'
+      path: '/partner/contributions'
+      fullPath: '/partner/contributions'
+      preLoaderRoute: typeof PartnerContributionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/explore': {
+      id: '/partner/explore'
+      path: '/partner/explore'
+      fullPath: '/partner/explore'
+      preLoaderRoute: typeof PartnerExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/progress': {
+      id: '/partner/progress'
+      path: '/partner/progress'
+      fullPath: '/partner/progress'
+      preLoaderRoute: typeof PartnerProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/reviews': {
+      id: '/partner/reviews'
+      path: '/partner/reviews'
+      fullPath: '/partner/reviews'
+      preLoaderRoute: typeof PartnerReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -259,6 +399,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdministrationRoute: AdministrationRoute,
   ArchiveRoute: ArchiveRoute,
+  CatalogueRoute: CatalogueRoute,
   DemandsRoute: DemandsRoute,
   DiscoveryRoute: DiscoveryRoute,
   ExperimentationRoute: ExperimentationRoute,
@@ -267,6 +408,12 @@ const rootRouteChildren: RootRouteChildren = {
   ProgramsRoute: ProgramsRoute,
   TestEnvironmentsRoute: TestEnvironmentsRoute,
   ValidationsRoute: ValidationsRoute,
+  PartnerCatalogueRoute: PartnerCatalogueRoute,
+  PartnerContributionsRoute: PartnerContributionsRoute,
+  PartnerExploreRoute: PartnerExploreRoute,
+  PartnerProgressRoute: PartnerProgressRoute,
+  PartnerReviewsRoute: PartnerReviewsRoute,
+  PartnerIndexRoute: PartnerIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

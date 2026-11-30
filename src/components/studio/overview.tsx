@@ -23,9 +23,12 @@ import { useStudio } from "@/lib/studio/store";
 import { metrics, connectors } from "@/lib/studio/model";
 import { Badge, PageHeader, Panel } from "./shared";
 import { SubmissionForm } from "./submissions";
+import { labMetrics } from "@/lib/studio/lab";
+import { DataTable } from "./lab-ui";
 export function Overview() {
-  const { domain, ai } = useStudio();
+  const { domain, ai, lab } = useStudio();
   const m = metrics(domain, ai);
+  const p2 = labMetrics(domain, lab);
   const [create, setCreate] = useState(false);
   const cards = [
     {
@@ -107,8 +110,8 @@ export function Overview() {
       <div className="reference-banner">
         <Info size={16} className="shrink-0 text-primary" />
         <span>
-          <strong>Phase 1 · Core application & AI entity discovery.</strong> This workspace uses
-          synthetic data and mock service integrations.
+          <strong>Phase 2 · Experimentation, partner collaboration & validation.</strong> This
+          workspace uses synthetic data and mock service integrations.
         </span>
         <Badge tone="blue">Reference environment</Badge>
       </div>
@@ -147,6 +150,39 @@ export function Overview() {
           {m.serviceError}
         </div>
       )}
+      <Panel
+        title="Experimentation and validation"
+        description="Derived from experiments, partner contributions and validation records"
+        className="mb-6"
+      >
+        <div className="metric-grid p-5" style={{ marginBottom: 0 }}>
+          {(
+            [
+              ["Experiments conducted", `${p2.experiments} (${p2.runs} runs)`, "/experimentation"],
+              ["Awaiting review", p2.awaitingReview, "/validations"],
+              ["Partner contributions", p2.partnerContributions, "/inbox"],
+              ["Assigned validation cases", p2.assignedCases, "/validations"],
+              ["Changes requested", p2.changesRequested, "/validations"],
+              ["Validated contexts", p2.validated, "/validations"],
+            ] as const
+          ).map(([label, value, to]) => (
+            <Link key={label} to={to} className="metric-card">
+              <div className="metric-value">{value}</div>
+              <div className="metric-label">{label}</div>
+            </Link>
+          ))}
+        </div>
+        <div className="grid gap-5 px-5 pb-5 lg:grid-cols-2">
+          <DataTable
+            columns={["Program", "Validated contexts"]}
+            rows={p2.programs.map((p) => [p.name, `${p.validated} of ${p.total}`])}
+          />
+          <DataTable
+            columns={["Connector", "Validation coverage"]}
+            rows={p2.connectors.map((c) => [c.name, `${c.validated} of ${c.total} contexts`])}
+          />
+        </div>
+      </Panel>
       <div className="charts-grid">
         <Panel
           title="Demand by source"

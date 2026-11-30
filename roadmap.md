@@ -10,3 +10,10 @@ Limitation: Cloud was declined. Shared storage is unavailable; the reference use
 - [x] P1-01: Service-owned discovery metrics with explicit unavailable states and regression tests
 - [x] P1-02: Published connector demo with a usable QuickBooks Explore action and acceptance tests
 - [x] Verify tests, quality checks and UI flows; commit corrections for GitHub synchronization
+
+# Phase 2 — Experimentation and partner collaboration
+- [x] Test environments with shared synthetic fixtures (Tally/QuickBooks ×2, simulated Aurumi Tasks)
+- [x] Deterministic ExperimentationService and Workbench (sections A–F), five pilot demands
+- [x] Partner Workspace with demo identity selector, service-layer visibility, contributions, catalogue, Explore with Aura
+- [x] Feedback, answer revisions, three-dimension validation per connector context and validation gate
+- [x] Dashboard extensions, AC-13..AC-27 tests, implementation report

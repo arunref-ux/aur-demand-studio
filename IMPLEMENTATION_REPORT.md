@@ -78,3 +78,38 @@ The automated UI test clicks the enabled QuickBooks **Explore** action and confi
 - Both requested browser workflows passed with no page runtime errors.
 - An additional mobile viewport check exposed horizontal overflow; no unrelated layout changes were made under the two-correction-only scope.
 - Corrections are committed for platform-managed GitHub synchronization; the commit reference is included in the completion reply. Remote synchronization and the subsequent GitHub Actions result are not independently verified.
+
+---
+
+# Phase 2 — Experimentation and Partner Collaboration
+
+Baseline: commit f27e86f (Phase 1 GO). Phase 1 architecture is unchanged.
+
+## Implemented
+- **Test Environments** (`/test-environments`): TALLY-IN-01/02 (INR), QB-US-01/02 (USD), AURUMI-TASKS-SIM. Register, change status (Draft/Available/Unavailable/Archived). Fixtures live once in `src/lib/studio/fixtures.ts` (ID, version 1.0.0, reference date 2026-10-31) and are referenced, never copied. They include customers, suppliers, invoices, payments, bills, revenue, expenses, receivable/inventory/payable/cash movements, plus overdue, partial-payment, mixed payment behaviour, profit-with-cash-decline and duplicate-bill scenarios.
+- **ExperimentationService** (`src/lib/studio/lab.ts`, `MockExperimentationService`): deterministic, no LLM, no arbitrary queries. Six approved methods cover DEM-P01–P05. Each run is a new revision with its method, parameters, fixture versions, evidence, assumptions and limitations. Unsupported or mismatched requests return explicit limitations.
+- **Workbench** (`/experimentation`): Demand Context, Configuration, Response, Feedback, Revision History, Validation. DEM-P02 Tally shows revision 1 (balance only) and revision 2 (ageing and behaviour), with the partner feedback that drove the change.
+- **Partner Workspace** (`/partner/*`): My Programs, Explore with Aura, Question Catalogue, My Contributions, My Reviews, Progress. A clearly labelled demonstration identity selector switches between internal users and the synthetic partners Northstar Advisory and Meridian Partners. Internal pages show a restricted notice to partner identities.
+- **Visibility**: `partner*` service functions return partner-facing records only: own-organization contributions, published catalogue items for member programs, authorized environments, assigned experiments, and non-internal feedback. No priorities, owners, engineering notes or AI Studio catalogue are exposed.
+- **Question Catalogue curation** (`/catalogue`): publish and withdraw; it starts with one draft item. Catalogue publication is not production Aura publication.
+- **Validation** (`/validations`): business, data and technical records are append-only and tied to a revision and connector context. Roles come from the DevHarmony mock. Not Applicable requires internal approval and a justification. The gate denies incomplete contexts. Seeded data includes DEM-P02 TallyPrime Validated and QuickBooks Changes Requested.
+- **Overview**: experiments, awaiting review, partner contributions, assigned cases, changes requested, validated contexts, and program and connector validation coverage, all derived from state.
+
+## Acceptance
+`src/test/phase2.test.ts` covers AC-13 to AC-27 plus fixture consistency. Total suite: 41 tests passing (Phase 1 scenarios included). Typecheck, lint (0 errors) and build pass. Browser verification covered the Workbench revisions, the gate denial, partner identity switching, the restricted internal route, an unsupported question submitted as a contribution, a curated question answer, and contribution isolation.
+
+## Invariants INV-11 to INV-18
+Enforced in `lab.ts`: partner-private filtering by organization (11), publication plus membership (12), `authorize()` on create and run (13), run fixture versions and append-only revisions (14), independent dimensions (15), revision- and context-scoped status (16), catalogue status separate from AI Studio coverage (17), simulated tasks with no external calls (18).
+
+## Production authorization boundary (for engineering)
+The demo identity selector is not authentication. Production must:
+- authenticate partner users (SSO or invitations);
+- resolve organization, program membership and roles from DevHarmony on the server;
+- apply the same `partner*` filtering in server endpoints with row-level isolation by organization;
+- never ship internal records to the browser;
+- audit validation decisions.
+
+Browser-only persistence (key `aurumi-phase2-lab-v1`) remains a reference limitation.
+
+## Out of scope
+Live connectors, production data or authentication, Aura runtime, Langfuse, Golden datasets or cases, graduation, release publication, and "In Development" or "Available in Aura" progress (Phase 3).
