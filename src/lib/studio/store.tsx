@@ -3,7 +3,7 @@ import { seed } from "./seed";
 import { MockAIStudioService, type AIStudioService } from "./services";
 import type { Domain, Repository } from "./model";
 import { StudioContext as Context } from "./context";
-import { identity, seedLab, withPhase2Domain, LAB_VERSION, type Lab } from "./lab";
+import { identity, restoreLab, seedLab, withPhase2Domain, type Lab } from "./lab";
 interface State {
   domain: Domain;
   repository: Repository;
@@ -17,46 +17,48 @@ function initial(): State {
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [ready, setReady] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
   const [storageError, setStorageError] = useState("");
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("aurumi-demand-domain-v1");
-      const ai = localStorage.getItem("aurumi-external-ai-mock-v1");
-      if (raw && ai) {
-        const domain = JSON.parse(raw) as Domain;
-        const repository = JSON.parse(ai) as Repository;
+      const savedDomain = localStorage.getItem("aurumi-demand-domain-v1");
+      const savedRepository = localStorage.getItem("aurumi-external-ai-mock-v1");
+      const savedLab = localStorage.getItem("aurumi-phase2-lab-v1");
+      if (savedDomain || savedRepository || savedLab) {
+        const defaults = seed();
+        const domain = savedDomain ? (JSON.parse(savedDomain) as Domain) : defaults.domain;
+        const repository = savedRepository
+          ? (JSON.parse(savedRepository) as Repository)
+          : defaults.repository;
         if (
-          Array.isArray(domain.submissions) &&
-          Array.isArray(domain.programs) &&
-          Array.isArray(domain.demands) &&
-          Array.isArray(repository.entities)
+          !Array.isArray(domain.submissions) ||
+          !Array.isArray(domain.programs) ||
+          !Array.isArray(domain.demands) ||
+          !Array.isArray(repository.entities)
         ) {
-          const restored = withPhase2Domain({
-            ...domain,
-            programs: domain.programs.map((p) => ({
-              ...p,
-              history: p.history ?? [`Program created ${p.created}.`],
-            })),
-          });
-          const savedLab = localStorage.getItem("aurumi-phase2-lab-v1");
-          const parsed = savedLab ? (JSON.parse(savedLab) as Lab) : null;
-          setState({
-            domain: restored,
-            repository: MockAIStudioService.restoreReference(repository),
-            lab:
-              parsed && parsed.version === LAB_VERSION && Array.isArray(parsed.experiments)
-                ? parsed
-                : seedLab(restored),
-          });
+          throw new Error("Invalid saved workspace records.");
         }
+        const restored = withPhase2Domain({
+          ...domain,
+          programs: domain.programs.map((p) => ({
+            ...p,
+            history: p.history ?? [`Program created ${p.created}.`],
+          })),
+        });
+        setState({
+          domain: restored,
+          repository: MockAIStudioService.restoreReference(repository),
+          lab: savedLab ? restoreLab(JSON.parse(savedLab) as Lab) : seedLab(restored),
+        });
       }
     } catch {
-      setStorageError("Browser storage could not be restored. Synthetic seed data is shown.");
+      setRestoreFailed(true);
+      setStorageError("Browser storage could not be restored. Saved records were left unchanged.");
     }
     setReady(true);
   }, []);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || restoreFailed) return;
     try {
       localStorage.setItem("aurumi-demand-domain-v1", JSON.stringify(state.domain));
       localStorage.setItem("aurumi-external-ai-mock-v1", JSON.stringify(state.repository));
@@ -64,7 +66,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     } catch {
       setStorageError("Changes cannot be saved in this browser. Keep this page open.");
     }
-  }, [ready, state]);
+  }, [ready, restoreFailed, state]);
   function operate(operation: (service: AIStudioService) => void) {
     const repository = structuredClone(state.repository);
     operation(new MockAIStudioService(repository));
