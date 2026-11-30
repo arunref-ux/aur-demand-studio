@@ -1,21 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { seed } from "./seed";
 import { MockAIStudioService, type AIStudioService } from "./services";
 import type { Domain, Repository } from "./model";
+import { StudioContext as Context } from "./context";
 interface State {
   domain: Domain;
   repository: Repository;
 }
-interface StudioContext {
-  domain: Domain;
-  unavailable: boolean;
-  setDomain: (domain: Domain) => void;
-  ai: AIStudioService;
-  operate: (operation: (service: AIStudioService) => void) => void;
-  setUnavailable: (value: boolean) => void;
-  storageError: string;
-}
-const Context = createContext<StudioContext | null>(null);
 export function StudioProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(seed);
   const [ready, setReady] = useState(false);
