@@ -162,6 +162,7 @@ function CaseCreation({
           ["Supporting fixtures", input.supportingFixtures.join(", ")],
           ["Parameters", JSON.stringify(input.parameters)],
           ["Validation evidence IDs", input.validationIds.join(", ")],
+          ["Source evidence", input.sourceEvidence?.join("; ") ?? ""],
           ["Utterance IDs", input.utteranceIds.join(", ")],
           ["Assumptions", input.assumptions.join(" ")],
           ["Limitations", input.limitations.join(" ")],
@@ -440,7 +441,7 @@ function CaseDetail({
   datasets: GoldenDataset[];
   onClose: () => void;
 }) {
-  const { transact, identity } = useStudio();
+  const { transact, identity, phase3 } = useStudio();
   const [verified, setVerified] = useState(false);
   const [evidence, setEvidence] = useState("");
   const [error, setError] = useState("");
@@ -472,6 +473,7 @@ function CaseDetail({
         items={[
           ["Source Demand", c.demandId],
           ["Experiment / revision", `${c.experimentId} · ${c.revisionId}`],
+          ["Source evidence", c.sourceEvidence?.join("; ") ?? ""],
           [
             "Target / AI IDs",
             `${c.target} · ${[...c.intentIds, ...c.utteranceIds, ...c.skillIds].join(", ")}`,
@@ -620,14 +622,29 @@ function CaseDetail({
             Source Demand
           </Link>
         </Button>
-        <Button variant="link" asChild>
-          <Link to="/experimentation" search={{ id: c.experimentId, revision: c.revisionId }}>
-            Exact answer revision
-          </Link>
-        </Button>
-        <Button variant="link" asChild>
-          <Link to="/validations">Validation evidence</Link>
-        </Button>
+        {c.revisionId && (
+          <>
+            <Button variant="link" asChild>
+              <Link to="/experimentation" search={{ id: c.experimentId, revision: c.revisionId }}>
+                Exact answer revision
+              </Link>
+            </Button>
+            <Button variant="link" asChild>
+              <Link to="/validations" search={{ revision: c.revisionId }}>
+                Validation evidence
+              </Link>
+            </Button>
+          </>
+        )}
+        {phase3.handoffs
+          .filter((h) => h.package.goldenCaseIds.includes(c.id))
+          .map((h) => (
+            <Button key={h.id} variant="link" asChild>
+              <Link to="/graduation" search={{ id: h.id }}>
+                {h.id} · {h.status}
+              </Link>
+            </Button>
+          ))}
         <Button variant="link" asChild>
           <Link to="/graduation">Graduation readiness</Link>
         </Button>

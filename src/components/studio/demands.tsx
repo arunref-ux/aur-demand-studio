@@ -149,6 +149,24 @@ export function DemandsPage({ initialId = "" }: { initialId?: string }) {
                 <Link to="/graduation">Graduation readiness</Link>
               </Button>
             </div>
+            {lab.experiments.some((e) => e.demandId === detail.id) && (
+              <Field label="Experiments">
+                <div className="flex flex-wrap gap-2">
+                  {lab.experiments
+                    .filter((e) => e.demandId === detail.id)
+                    .map((e) => (
+                      <Link
+                        key={e.id}
+                        to="/experimentation"
+                        search={{ id: e.id }}
+                        className="text-primary underline"
+                      >
+                        {e.id} · {e.context}
+                      </Link>
+                    ))}
+                </div>
+              </Field>
+            )}
             <Tabs
               tabs={["Overview", "Submissions", "AI entities", "History"]}
               value={tab}
@@ -259,7 +277,9 @@ export function DemandsPage({ initialId = "" }: { initialId?: string }) {
                   return (
                     <div key={eid} className="history-item">
                       <div className="flex-1">
-                        {e?.name ?? eid}
+                        <Link to="/discovery" search={{ id: eid }}>
+                          {e?.name ?? eid}
+                        </Link>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {eid} · {e?.kind ?? "Service unavailable"}
                         </p>

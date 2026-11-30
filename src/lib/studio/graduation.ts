@@ -137,6 +137,7 @@ export function caseFromRevision(
     referenceDate: r.referenceDate,
     question: e.question,
     parameters: { ...r.parameters },
+    sourceEvidence: [...r.result.evidence],
     expectedResults: JSON.stringify(
       {
         columns: r.result.columns,
@@ -204,9 +205,12 @@ export function applicableCases(
         c.connectorRefs.includes(context) &&
         (c.target === "Intent"
           ? !!e.intentId && c.intentIds.includes(e.intentId)
-          : c.target === "Workflow" ||
-            (c.target === "Business Skill" &&
-              c.skillIds.some((x) => d.entityIds.includes(x) || x === e.skillId))),
+          : c.target === "Business Skill"
+            ? !!e.skillId && c.skillIds.includes(e.skillId) && d.entityIds.includes(e.skillId)
+            : c.target === "Workflow" &&
+              !e.intentId &&
+              !e.skillId &&
+              d.classification === "New Action or Workflow"),
     );
 }
 export function readiness(
@@ -298,7 +302,7 @@ export function createHandoff(
   if (previous) return previous;
   if (!operationId) throw new Error("Stable handoff request ID required.");
   const d = domain.demands.find((d) => d.id === input.demandId);
-  if (!d || !d.title.trim() || !input.context || !destinations.includes(input.destination))
+  if (!d || !d.title.trim() || !input.context.trim() || !destinations.includes(input.destination))
     throw new Error("Demand, implementation context and destination required.");
   if (
     input.kind === "Specification Gap" &&
@@ -319,7 +323,7 @@ export function createHandoff(
     outcome: d.outcome,
     submissionRefs: d.submissionIds.map((x) => ({
       id: x,
-      approvedReference: "Sanitized reference: " + d.title,
+      approvedReference: "Internal submission reference",
     })),
     entityIds: [...d.entityIds],
     experimentId: current?.experiment.id ?? "",
@@ -496,7 +500,13 @@ export function updateHandoff(
         "Current validation or approved evaluation evidence changed; engineering acceptance denied.",
       );
     assertPackageCurrent(h.package, domain, lab, evaluation, ai);
-    h.package.entityIds.forEach((entityId) => ai.beginDevelopment(entityId, h.package.context));
+    if (h.package.destination !== "DevHarmony") {
+      const experiment = lab.experiments.find((e) => e.id === h.package.experimentId);
+      const targets = new Set([experiment?.intentId, experiment?.skillId].filter(Boolean));
+      h.package.entityIds
+        .filter((entityId) => targets.has(entityId))
+        .forEach((entityId) => ai.beginDevelopment(entityId, h.package.context));
+    }
   }
   service.update(actor, h.downstreamId, status);
   h.status = status;
@@ -514,18 +524,47 @@ export function updateHandoff(
     notes: "Simulated downstream update. " + notes,
   });
 }
+export function hasGraduationHistory(handoff: Handoff) {
+  return (
+    handoff.package.kind === "Solution" &&
+    handoff.history.some(
+      ({ status }) => status === "Accepted" || status === "Returned for Clarification",
+    )
+  );
+}
+
 export function graduated(state: Phase3, demandId: string, context: string) {
-  const latest = state.handoffs
+  const decision = state.handoffs
     .filter(
       (h) =>
         h.package.kind === "Solution" &&
         h.package.demandId === demandId &&
-        h.package.context === context &&
-        h.downstreamId &&
-        ["Accepted", "In Development", "Released", "Returned for Clarification"].includes(h.status),
+        h.package.context === context,
     )
+    .flatMap((h) => h.history)
+    .filter(({ status }) => status === "Accepted" || status === "Returned for Clarification")
+    .sort((a, b) => a.at.localeCompare(b.at))
     .at(-1);
-  return !!latest && ["Accepted", "In Development", "Released"].includes(latest.status);
+  return decision?.status === "Accepted";
+}
+
+/** Include demands awaiting an experiment so specification gaps can be routed directly. */
+export function graduationContexts(domain: Domain, lab: Lab) {
+  const list = contexts(domain, lab);
+  const covered = new Set(list.map((c) => c.demandId));
+  return [
+    ...list,
+    ...domain.demands
+      .filter((d) => !covered.has(d.id) && !["Archived", "Rejected"].includes(d.status))
+      .flatMap((d) =>
+        (d.connectors.length ? d.connectors : [""]).map((context) => ({
+          demandId: d.id,
+          title: d.title,
+          programIds: d.programIds,
+          context,
+        })),
+      ),
+  ];
 }
 export function activeContexts(domain: Domain, lab: Lab, state: Phase3) {
   return contexts(domain, lab).filter((c) => !graduated(state, c.demandId, c.context));

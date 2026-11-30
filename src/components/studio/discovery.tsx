@@ -17,21 +17,31 @@ import { duplicates } from "@/lib/studio/services";
 import { Badge, Empty, Field, Modal, PageHeader, SearchBox, Select, Tabs } from "./shared";
 const kinds: Kind[] = ["Topics", "Intents", "Utterances", "Business Skills"];
 export function DiscoveryPage({
+  initialId = "",
   initialKind = "Intents",
   initialFilter = "All statuses",
 }: {
+  initialId?: string;
   initialKind?: string;
   initialFilter?: string;
 }) {
   const { domain, setDomain, ai, operate } = useStudio();
-  const [kind, setKind] = useState<Kind>(kinds.find((k) => k === initialKind) ?? "Intents");
+  const [kind, setKind] = useState<Kind>(
+    kinds.find((k) => k === initialKind) ??
+      kinds.find((k) =>
+        initialId.startsWith(
+          { Topics: "TOP-", Intents: "INT-", Utterances: "UTT-", "Business Skills": "SKL-" }[k],
+        ),
+      ) ??
+      "Intents",
+  );
   const [filter, setFilter] = useState(initialFilter || "All statuses");
   const [query, setQuery] = useState("");
   const [create, setCreate] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [operation, setOperation] = useState("");
-  const [detailId, setDetailId] = useState("");
+  const [detailId, setDetailId] = useState(initialId);
   const [tab, setTab] = useState("Definition");
   const [error, setError] = useState("");
   const [duplicateOpen, setDuplicateOpen] = useState(false);

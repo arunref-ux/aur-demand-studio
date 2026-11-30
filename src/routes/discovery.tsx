@@ -2,10 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DiscoveryPage } from "@/components/studio/discovery";
 import { routeHead } from "@/components/studio/shared";
 export const Route = createFileRoute("/discovery")({
-  validateSearch: (input: Record<string, unknown>): { kind?: string; filter?: string } => {
-    const result: { kind?: string; filter?: string } = {};
+  validateSearch: (
+    input: Record<string, unknown>,
+  ): { kind?: string; filter?: string; id?: string } => {
+    const result: { kind?: string; filter?: string; id?: string } = {};
     if (typeof input["kind"] === "string") result.kind = input["kind"];
     if (typeof input["filter"] === "string") result.filter = input["filter"];
+    if (typeof input["id"] === "string") result.id = input["id"];
     return result;
   },
   head: () =>
@@ -17,5 +20,12 @@ export const Route = createFileRoute("/discovery")({
 });
 function Page() {
   const search = Route.useSearch();
-  return <DiscoveryPage initialKind={search.kind ?? ""} initialFilter={search.filter ?? ""} />;
+  return (
+    <DiscoveryPage
+      key={search.id}
+      initialId={search.id ?? ""}
+      initialKind={search.kind ?? ""}
+      initialFilter={search.filter ?? ""}
+    />
+  );
 }
