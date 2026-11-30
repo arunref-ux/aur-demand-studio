@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "@/lib/studio/store";
 import { id } from "@/lib/studio/model";
-import { applicableRun, contexts, organizations } from "@/lib/studio/lab";
+import { applicableRun, organizations } from "@/lib/studio/lab";
 import {
   createHandoff,
   submitHandoff,
@@ -13,6 +13,8 @@ import {
   publishProgress,
   readiness,
   graduated,
+  graduationContexts,
+  hasGraduationHistory,
   destinations,
   type Handoff,
   type Destination,
@@ -46,7 +48,7 @@ export function GraduationPage({ initialId = "" }: { initialId?: string }) {
   const [sequencing, setSequencing] = useState("");
   const [requestId, setRequestId] = useState("");
   const [error, setError] = useState("");
-  const rows = contexts(domain, lab).map((c) => ({
+  const rows = graduationContexts(domain, lab).map((c) => ({
     ...c,
     s: readiness(domain, lab, evaluation, ai, c.demandId, c.context, destination),
     graduated: graduated(phase3, c.demandId, c.context),
@@ -106,7 +108,7 @@ export function GraduationPage({ initialId = "" }: { initialId?: string }) {
                   <Link to="/demands" search={{ id: c.demandId }} className="table-title">
                     {c.demandId} · {c.title}
                   </Link>
-                  <div className="table-meta">{c.context}</div>
+                  <div className="table-meta">{c.context || "Context needed"}</div>
                 </div>,
                 domain.demands.find((d) => d.id === c.demandId)?.entityIds.join(", ") || "Workflow",
                 <Badge key="v">{c.s.validated ? "Validated" : "Not Validated"}</Badge>,
@@ -135,7 +137,8 @@ export function GraduationPage({ initialId = "" }: { initialId?: string }) {
                       setDraft(c);
                       setRequestId(id("REQ"));
                       setError("");
-                      setKind("Solution");
+                      setKind(c.context ? "Solution" : "Specification Gap");
+                      if (!c.context) setDestination("DevHarmony");
                     }}
                   >
                     <FileText />
@@ -202,6 +205,16 @@ export function GraduationPage({ initialId = "" }: { initialId?: string }) {
                 }}
               />
             </Field>
+            {kind === "Specification Gap" && (
+              <Field label="Affected connector or application">
+                <input
+                  aria-label="Affected connector or application"
+                  className="studio-input"
+                  value={draft.context}
+                  onChange={(e) => setDraft({ ...draft, context: e.target.value })}
+                />
+              </Field>
+            )}
             <Field label="Engineering destination">
               <Select
                 label="Draft engineering destination"
@@ -466,11 +479,13 @@ export function HandoffDetail({ h, onClose }: { h: Handoff; onClose: () => void 
         rows={h.history.map((x) => [`${x.status} · ${x.at}`, x.by, x.notes])}
       />
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="link">
-          <Link to="/inbox" search={{ q: h.package.submissionRefs[0]?.id ?? h.package.demandId }}>
-            Original submissions
-          </Link>
-        </Button>
+        {h.package.submissionRefs.map(({ id }) => (
+          <Button key={id} asChild variant="link">
+            <Link to="/inbox" search={{ q: id }}>
+              Submission {id}
+            </Link>
+          </Button>
+        ))}
         <Button asChild variant="link">
           <Link to="/demands" search={{ id: h.package.demandId }}>
             Original Demand
@@ -485,7 +500,9 @@ export function HandoffDetail({ h, onClose }: { h: Handoff; onClose: () => void 
           </Link>
         </Button>
         <Button asChild variant="link">
-          <Link to="/validations">Validation history</Link>
+          <Link to="/validations" search={{ revision: h.package.revisionId }}>
+            Validation history
+          </Link>
         </Button>
         {h.package.goldenCaseIds.map((c) => (
           <Button key={c} asChild variant="link">
@@ -494,9 +511,13 @@ export function HandoffDetail({ h, onClose }: { h: Handoff; onClose: () => void 
             </Link>
           </Button>
         ))}
-        <Button asChild variant="link">
-          <Link to="/discovery">AI references</Link>
-        </Button>
+        {h.package.entityIds.map((id) => (
+          <Button key={id} asChild variant="link">
+            <Link to="/discovery" search={{ id }}>
+              {id}
+            </Link>
+          </Button>
+        ))}
       </div>
       {phase3.handoffs.some(
         (other) =>
@@ -510,11 +531,7 @@ export function HandoffDetail({ h, onClose }: { h: Handoff; onClose: () => void 
 export function GraduatedArchive() {
   const { phase3 } = useStudio();
   const [selected, setSelected] = useState("");
-  const rows = phase3.handoffs.filter(
-    (h) =>
-      h.package.kind === "Solution" &&
-      ["Accepted", "In Development", "Released", "Returned for Clarification"].includes(h.status),
-  );
+  const rows = phase3.handoffs.filter(hasGraduationHistory);
   const h = rows.find((h) => h.id === selected);
   return (
     <>

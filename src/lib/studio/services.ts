@@ -118,8 +118,9 @@ export class MockAIStudioService implements AIStudioService {
     if (!entity) throw new Error("AI entity not found.");
     if (!connector.trim()) throw new Error("Implementation context required.");
     if (!["Intents", "Business Skills"].includes(entity.kind)) return;
-    if (entity.coverage[connector] !== "Published") entity.coverage[connector] = "In Development";
-    if (entity.status !== "Published") entity.status = "In Development";
+    if (entity.coverage[connector] !== "Published")
+      entity.coverage[connector] = "Under Development";
+    if (entity.status !== "Published") entity.status = "Under Development";
   }
   explore(entityId: string, connector: string) {
     this.check();

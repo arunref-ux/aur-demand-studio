@@ -568,7 +568,10 @@ export function ContributionsPage() {
               </div>,
               c.programName,
               `${c.created.slice(0, 10)} · ${c.submittedBy}`,
-              <Badge key="s">{c.progress}</Badge>,
+              <Badge key="s">
+                {c.progress}
+                {["In Development", "Available in Aura"].includes(c.progress) ? " · simulated" : ""}
+              </Badge>,
             ])}
           />
         </Panel>
@@ -649,7 +652,14 @@ export function ProgressPage() {
       </p>
       <DataTable
         columns={["Contribution", "Program", "Status"]}
-        rows={list.map((c) => [c.question, c.programName, <Badge key="s">{c.progress}</Badge>])}
+        rows={list.map((c) => [
+          c.question,
+          c.programName,
+          <Badge key="s">
+            {c.progress}
+            {["In Development", "Available in Aura"].includes(c.progress) ? " · simulated" : ""}
+          </Badge>,
+        ])}
       />
     </>
   );

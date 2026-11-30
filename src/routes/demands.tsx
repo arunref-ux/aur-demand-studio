@@ -16,5 +16,5 @@ export const Route = createFileRoute("/demands")({
 });
 function Page() {
   const search = Route.useSearch();
-  return <DemandsPage initialId={search.id ?? ""} />;
+  return <DemandsPage key={search.id} initialId={search.id ?? ""} />;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Plus, Play, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ export function ExperimentationPage({
 }
 
 function Workbench({ exp, initialRevision }: { exp: Experiment; initialRevision: string }) {
-  const { domain, lab, ai, unavailable, transact, identity } = useStudio();
+  const { domain, lab, ai, evaluation, unavailable, transact, identity } = useStudio();
   const [tab, setTab] = useState("Response");
   const [revision, setRevision] = useState(initialRevision || exp.runs.at(-1)?.id || "");
   useEffect(() => {
@@ -109,6 +110,15 @@ function Workbench({ exp, initialRevision }: { exp: Experiment; initialRevision:
   const demand = domain.demands.find((d) => d.id === exp.demandId);
   const run = exp.runs.find((r) => r.id === revision) ?? exp.runs.at(-1);
   const status = contextStatus(lab, exp.demandId, exp.context);
+  let caseIds: string[] = [];
+  try {
+    caseIds = evaluation
+      .coverage(exp.demandId, exp.context)
+      .filter((c) => c.revisionId === run?.id)
+      .map((c) => c.caseId);
+  } catch {
+    // Evaluation can be unavailable without interrupting the Workbench.
+  }
   let entities: { id: string; name: string; status: string; coverage: Record<string, string> }[] =
     [];
   let entityError = "";
@@ -224,6 +234,20 @@ function Workbench({ exp, initialRevision }: { exp: Experiment; initialRevision:
                   />
                 </Field>
               )}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="link" asChild>
+                  <Link to="/validations" search={{ revision: run.id }}>
+                    Validation evidence
+                  </Link>
+                </Button>
+                {caseIds.map((id) => (
+                  <Button key={id} variant="link" asChild>
+                    <Link to="/evaluation" search={{ id }}>
+                      {id}
+                    </Link>
+                  </Button>
+                ))}
+              </div>
               <ResultView
                 result={run.result}
                 tier={

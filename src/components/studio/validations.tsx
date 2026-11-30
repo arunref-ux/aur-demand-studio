@@ -8,13 +8,22 @@ import { Badge, PageHeader, Panel } from "./shared";
 import { DataTable, errorText } from "./lab-ui";
 
 import { GoldenCaseAction } from "./golden-cases";
-export function ValidationsPage() {
+export function ValidationsPage({ revision = "" }: { revision?: string }) {
   const { domain, lab, transact, identity } = useStudio();
   const [error, setError] = useState("");
-  const list = contexts(domain, lab).map((c) => ({
-    ...c,
-    s: contextStatus(lab, c.demandId, c.context),
-  }));
+  const list = contexts(domain, lab)
+    .filter(
+      (c) =>
+        !revision ||
+        lab.validations.some(
+          (v) => v.revisionId === revision && v.demandId === c.demandId && v.context === c.context,
+        ),
+    )
+    .map((c) => ({
+      ...c,
+      s: contextStatus(lab, c.demandId, c.context),
+    }));
+  const records = lab.validations.filter((v) => !revision || v.revisionId === revision);
   const demandIds = [...new Set(list.map((c) => c.demandId))];
   return (
     <>
@@ -74,6 +83,15 @@ export function ValidationsPage() {
                       {c.s.blockers.length} open item{c.s.blockers.length === 1 ? "" : "s"}
                     </span>
                   ),
+                  c.s.experiment ? (
+                    <GoldenCaseAction
+                      key="case"
+                      experimentId={c.s.experiment.id}
+                      revisionId={c.s.revisionId}
+                    />
+                  ) : (
+                    "—"
+                  ),
                   <Button
                     key="m"
                     size="sm"
@@ -105,7 +123,11 @@ export function ValidationsPage() {
         })}
         <Panel
           title="Validation records"
-          description="Append-only history; earlier decisions remain on the revision they reviewed."
+          description={
+            revision
+              ? `Records for ${revision}`
+              : "Append-only history; earlier decisions remain on the revision they reviewed."
+          }
         >
           <DataTable
             columns={[
@@ -119,7 +141,7 @@ export function ValidationsPage() {
               "Comments",
               "Timestamp",
             ]}
-            rows={[...lab.validations]
+            rows={[...records]
               .reverse()
               .map((v) => [
                 v.id,

@@ -22,6 +22,8 @@ import {
   submitHandoff,
   updateHandoff,
   activeContexts,
+  graduationContexts,
+  hasGraduationHistory,
   graduated,
   publishProgress,
   type HandoffInput,
@@ -221,7 +223,7 @@ describe("Phase 3 acceptance AC-28–AC-45", () => {
     s.ai.beginDevelopment("INT-008", "QuickBooks Online");
     expect(s.ai.lifecycle("INT-008")).toBe("Published");
     expect(s.ai.coverage("INT-008")["TallyPrime"]).toBe("Published");
-    expect(s.ai.coverage("INT-008")["QuickBooks Online"]).toBe("In Development");
+    expect(s.ai.coverage("INT-008")["QuickBooks Online"]).toBe("Under Development");
     expect(s.ai.search("Intents").map((e) => e.id)).toEqual(idsBefore);
   });
   it("AC-38 preserves draft and discovery data on mock service failure", () => {
@@ -370,7 +372,7 @@ describe("Phase 3 acceptance AC-28–AC-45", () => {
     s.update(h, "Accepted");
     expect(h.package.destination).toBe("DevHarmony");
     expect(graduated(s.state, "DEM-P02", "TallyPrime")).toBe(false);
-    expect(s.ai.coverage(s.exp.intentId)["TallyPrime"]).not.toBe("In Development");
+    expect(s.ai.coverage(s.exp.intentId)["TallyPrime"]).not.toBe("Under Development");
     expect(() => publishProgress(s.state, s.lab, ar, h.id, km.orgId)).toThrow(
       /downstream solution/,
     );
@@ -587,5 +589,97 @@ it("AC-37 full handoff accepts QuickBooks for Published INT-008 without downgrad
   expect(h.package.entityIds).toContain("INT-008");
   expect(s.ai.lifecycle("INT-008")).toBe("Published");
   expect(s.ai.coverage("INT-008")["TallyPrime"]).toBe("Published");
-  expect(s.ai.coverage("INT-008")["QuickBooks Online"]).toBe("In Development");
+  expect(s.ai.coverage("INT-008")["QuickBooks Online"]).toBe("Under Development");
+});
+
+describe("Phase 3 final acceptance regressions", () => {
+  it("retains exact evidence references in a new Golden Case", () => {
+    const s = setup();
+    const c = s.evaluation.createCase(ar, s.input, "evidence-references");
+    expect(c.sourceEvidence).toEqual(s.run.result.evidence);
+    expect(c.sourceEvidence?.length).toBeGreaterThan(0);
+  });
+
+  it("rejects a relabelled Workflow case as evidence for Intent graduation", () => {
+    const s = setup();
+    s.approve({ ...s.input, target: "Workflow", intentIds: [] });
+    const h = s.draft();
+    expect(() => s.submit(h)).toThrow(/applicable approved Golden Case/);
+    expect(s.engineering.requests).toHaveLength(0);
+  });
+
+  it("does not use a different linked Business Skill to qualify the experiment", () => {
+    const s = setup();
+    const skills = s.ai.search("Business Skills");
+    const d = s.domain.demands.find((d) => d.id === s.exp.demandId)!;
+    d.entityIds.push(skills[0]!.id, skills[1]!.id);
+    s.exp.intentId = "";
+    s.exp.skillId = skills[0]!.id;
+    s.approve({ ...s.input, target: "Business Skill", intentIds: [], skillIds: [skills[1]!.id] });
+    expect(() => s.submit(s.draft())).toThrow(/applicable approved Golden Case/);
+  });
+
+  it("advances the applicable Intent and leaves incidental entity references unchanged", () => {
+    const s = setup();
+    const d = s.domain.demands.find((d) => d.id === s.exp.demandId)!;
+    const incidental = s.ai.search("Business Skills")[0]!;
+    d.entityIds.push(incidental.id);
+    const before = s.ai.lifecycle(incidental.id);
+    s.approve();
+    const h = s.draft();
+    s.submit(h);
+    s.update(h, "Accepted");
+    expect(h.package.entityIds).toContain(incidental.id);
+    expect(s.ai.lifecycle(incidental.id)).toBe(before);
+    expect(s.ai.lifecycle(s.exp.intentId)).toBe("Under Development");
+  });
+
+  it("keeps a returned context active and preserves its archive when the request is cancelled", () => {
+    const s = setup();
+    s.approve();
+    const original = s.draft();
+    s.submit(original);
+    s.update(original, "Accepted");
+    const later = s.draft("new-request");
+    s.submit(later);
+    s.update(later, "Accepted");
+    s.update(later, "Returned for Clarification");
+    s.update(later, "Cancelled");
+    expect(graduated(s.state, "DEM-P02", "TallyPrime")).toBe(false);
+    expect(activeContexts(s.domain, s.lab, s.state)).toContainEqual(
+      expect.objectContaining({ demandId: "DEM-P02", context: "TallyPrime" }),
+    );
+    expect(s.state.handoffs.filter(hasGraduationHistory)).toEqual([original, later]);
+    expect(later.history.map((entry) => entry.status)).toContain("Returned for Clarification");
+  });
+
+  it("lists a demand without experiments so it can be routed as a specification gap", () => {
+    const s = setup();
+    const demand = { ...s.domain.demands[0]!, id: "DEM-GAP", connectors: [], entityIds: [] };
+    s.domain.demands.push(demand);
+    expect(graduationContexts(s.domain, s.lab)).toContainEqual(
+      expect.objectContaining({ demandId: demand.id, context: "" }),
+    );
+    const h = s.draft("specification-gap", {
+      ...s.hInput,
+      demandId: demand.id,
+      context: "New application",
+      kind: "Specification Gap",
+      destination: "DevHarmony",
+    });
+    s.submit(h);
+    s.update(h, "Accepted");
+    expect(h.package.revisionId).toBe("");
+    expect(h.status).toBe("Accepted");
+    expect(graduated(s.state, demand.id, h.package.context)).toBe(false);
+  });
+
+  it("keeps unexecuted edge scenarios in Draft without borrowing a pilot answer revision", () => {
+    const s = setup();
+    const evaluation = new MockEvaluationService(seedEvaluation(s.lab));
+    const edge = evaluation.case("GCASE-EDGE-001");
+    expect(edge.revisionId).toBe("");
+    expect(() => evaluation.review(ar, edge.id)).toThrow(/exact answer revision/);
+    expect(evaluation.approvalStatus(edge.id)).toBe("Draft");
+  });
 });

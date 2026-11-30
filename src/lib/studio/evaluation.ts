@@ -36,6 +36,7 @@ export interface CaseInput {
   referenceDate: string;
   question: string;
   parameters: Record<string, string>;
+  sourceEvidence?: string[];
   expectedResults: string;
   interpretation: string;
   criteria: string;
@@ -153,6 +154,7 @@ function seedEvaluationCases(lab: Lab): GoldenCase[] {
       referenceDate: r.referenceDate,
       question: e.question,
       parameters: { ...r.parameters },
+      sourceEvidence: [...r.result.evidence],
       expectedResults: JSON.stringify(
         {
           columns: r.result.columns,
@@ -204,6 +206,9 @@ function seedEvaluationCases(lab: Lab): GoldenCase[] {
         id: `GCASE-EDGE-00${i + 1}`,
         operationId: `seed-edge-${i + 1}`,
         target: "Limitation",
+        experimentId: "",
+        revisionId: "",
+        sourceEvidence: [],
         question,
         expectedResults,
         interpretation: expectedResults,
@@ -359,6 +364,8 @@ export class MockEvaluationService implements EvaluationService {
     this.check();
     const c = this.repository.cases.find((c) => c.id === caseId);
     if (!c || c.status !== "Draft") throw new Error("Only a Draft case can enter review.");
+    if (!c.experimentId || !c.revisionId || c.operationId.startsWith("seed-edge-"))
+      throw new Error("Create the case from an exact answer revision before independent review.");
     c.status = "Under Review";
   }
   approve(actor: Identity, caseId: string, independentlyVerified: boolean, evidence: string) {
