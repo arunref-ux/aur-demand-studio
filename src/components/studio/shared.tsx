@@ -9,8 +9,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 export function Badge({ children, tone = "" }: { children: ReactNode; tone?: string }) {
+  const v = String(children);
   const t =
     tone ||
+    (["Accepted", "Validated", "Completed", "Available"].includes(v)
+      ? "green"
+      : ["Changes Requested", "Being Refined", "Ready for Your Review", "Running"].includes(v)
+        ? "amber"
+        : ["Rejected", "Failed", "Unavailable", "Not Currently Planned"].includes(v)
+          ? "red"
+          : ["Experimental", "Being Explored", "Simulated"].includes(v)
+            ? "blue"
+            : "") ||
     (["Active", "Published", "Approved", "Mapped"].includes(String(children))
       ? "green"
       : ["Under Exploration", "New", "Linked to Demand"].includes(String(children))
@@ -229,7 +239,7 @@ export function Footer() {
         Aurumi Demand Studio <span className="mx-2">/</span> Functional engineering reference
       </span>
       <span>
-        Phase 1 <span className="mx-2">·</span> Synthetic data only <span className="mx-2">·</span>{" "}
+        Phase 2 <span className="mx-2">·</span> Synthetic data only <span className="mx-2">·</span>{" "}
         v1.0
       </span>
     </footer>

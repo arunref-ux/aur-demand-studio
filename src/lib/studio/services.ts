@@ -124,11 +124,40 @@ export interface DevHarmonyService {
   applications(): string[];
   connectors(): string[];
   permissions(): string[];
+  roles(): Record<string, string[]>;
+  permits(roles: string[], permission: string): boolean;
 }
+// Illustrative role definitions referenced from the mock DevHarmony contract; Demand Studio
+// does not hold its own authoritative permission system.
+const roleDefinitions: Record<string, string[]> = {
+  "Aurumi Personnel": [
+    "experiment.run",
+    "experiment.revise",
+    "feedback.submit",
+    "validation.business",
+    "validation.data",
+    "validation.technical",
+    "context.validate",
+    "catalogue.curate",
+    "demand.consolidate",
+  ],
+  "Partner Administrator": ["partner.participants.manage", "partner.contribute"],
+  Contributor: ["partner.contribute"],
+  Tester: ["experiment.run", "feedback.submit"],
+  "Domain Validator": ["validation.business", "feedback.submit"],
+};
 export const mockDevHarmony: DevHarmonyService = {
   applications: () => ["Aurumi CRM", "Aurumi Workforce", "Aurumi Community"],
   connectors: () => ["TallyPrime", "QuickBooks Online", "Xero", "Sage"],
-  permissions: () => ["demand.read", "demand.triage", "program.manage", "discovery.explore"],
+  permissions: () => [
+    "demand.read",
+    "demand.triage",
+    "program.manage",
+    "discovery.explore",
+    ...new Set(Object.values(roleDefinitions).flat()),
+  ],
+  roles: () => roleDefinitions,
+  permits: (roles, permission) => roles.some((r) => roleDefinitions[r]?.includes(permission)),
 };
 export interface AuraFirehoseService {
   importSynthetic(): Submission[];
@@ -151,9 +180,7 @@ export const mockAuraFirehose: AuraFirehoseService = {
 export interface EvaluationService {
   readonly phase: 3;
 }
-export interface ExperimentationService {
-  readonly phase: 2;
-}
+export type { ExperimentationService } from "./lab";
 export function duplicates(name: string, entities: Entity[]) {
   const words: string[] = name.toLowerCase().match(/\w+/g) ?? [];
   return entities.filter((e) => {
