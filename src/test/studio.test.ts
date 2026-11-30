@@ -109,12 +109,13 @@ describe("Phase 1 acceptance scenarios", () => {
   });
   it("AC-12 derives dashboard counts from actual mutable state", () => {
     const { domain, repository } = seed();
-    expect(metrics(domain, repository).new).toBe(26);
+    const service = new MockAIStudioService(repository);
+    expect(metrics(domain, service).new).toBe(26);
     const s = domain.submissions.find((s) => s.status === "New");
     if (!s) throw new Error("Expected new submission");
     s.status = "Under Review";
-    expect(metrics(domain, repository).new).toBe(25);
-    expect(metrics(domain, repository).triage).toBe(38);
+    expect(metrics(domain, service).new).toBe(25);
+    expect(metrics(domain, service).triage).toBe(38);
   });
   it("defaults partner submissions to Partner Private", () => {
     expect(

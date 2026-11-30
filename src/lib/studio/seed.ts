@@ -85,7 +85,8 @@ export function seed(): { domain: Domain; repository: Repository } {
     names.forEach((name) => {
       const index = entities.filter((e) => e.kind === "Intents").length + 1;
       const eid = `INT-${String(index).padStart(3, "0")}`;
-      const published = name === "Retrieve Overdue Customer Invoices";
+      const connectorDemo = eid === "INT-012";
+      const published = name === "Retrieve Overdue Customer Invoices" || connectorDemo;
       entities.push({
         id: eid,
         kind: "Intents",
@@ -104,7 +105,7 @@ export function seed(): { domain: Domain; repository: Repository } {
             : index % 3 === 0
               ? "Under Development"
               : "Under Exploration",
-          "QuickBooks Online": "Under Exploration",
+          "QuickBooks Online": connectorDemo ? "Not Started" : "Under Exploration",
           Xero: "Not Started",
           Sage: "Not Started",
         },
@@ -278,6 +279,6 @@ export function seed(): { domain: Domain; repository: Repository } {
   });
   return {
     domain: { submissions, demands, programs },
-    repository: { entities, unavailable: false },
+    repository: { entities, unavailable: false, connectorDemoVersion: 1 },
   };
 }

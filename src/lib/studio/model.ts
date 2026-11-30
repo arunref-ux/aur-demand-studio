@@ -1,3 +1,4 @@
+import type { AIStudioService } from "./services";
 export type Kind = "Topics" | "Intents" | "Utterances" | "Business Skills";
 export type Priority = "High" | "Medium" | "Low";
 export interface Submission {
@@ -68,6 +69,7 @@ export interface Domain {
 export interface Repository {
   entities: Entity[];
   unavailable: boolean;
+  connectorDemoVersion?: number;
 }
 export const sources = [
   "Aura unanswered question",
@@ -202,16 +204,25 @@ export function linkSubmissions(domain: Domain, ids: string[], demandId: string)
     ),
   };
 }
-export function metrics(domain: Domain, repository: Repository) {
+export function metrics(domain: Domain, ai: Pick<AIStudioService, "search">) {
+  let unmapped: number | null = null;
+  let intents: number | null = null;
+  let serviceError = "";
+  try {
+    const utterances = ai.search("Utterances");
+    const objectives = ai.search("Intents");
+    unmapped = utterances.filter((e) => !e.intentIds.length).length;
+    intents = objectives.filter((e) => e.status === "Under Exploration").length;
+  } catch (error) {
+    serviceError = error instanceof Error ? error.message : "AI Studio metrics are unavailable.";
+  }
   return {
     new: domain.submissions.filter((s) => s.status === "New").length,
     triage: domain.submissions.filter((s) => ["New", "Under Review"].includes(s.status)).length,
     demands: domain.demands.filter((d) => d.status !== "Archived").length,
-    unmapped: repository.entities.filter((e) => e.kind === "Utterances" && !e.intentIds.length)
-      .length,
-    intents: repository.entities.filter(
-      (e) => e.kind === "Intents" && e.status === "Under Exploration",
-    ).length,
+    unmapped,
+    intents,
+    serviceError,
     programs: domain.programs.filter((p) => p.status === "Active").length,
   };
 }

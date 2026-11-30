@@ -58,3 +58,23 @@ Full 100-question catalogue seeding, Phase 2 experimentation/partner workspace, 
 8. Enable Simulate AI Studio unavailability in Administration. Attempt Intent creation. Verify the error, absence of success and unchanged record count; restore availability and retry.
 9. Change a New submission to Under Review and revisit Overview. Confirm New count decreases without lowering total triage count.
 10. Open each deferred page and confirm no validation, publication or graduation action is enabled.
+
+## Targeted acceptance corrections — 2026-11-30
+
+### P1-01 — AI Studio service boundary
+Overview now obtains both discovery metrics through `AIStudioService.search`; screens no longer receive the mock repository. Service failures produce null metrics rendered as **Unavailable**, with the adapter's error message, rather than zero. Domain metrics, links, charts and other dashboard functionality remain available. Restoring the service restores the discovery counts.
+
+Focused regression tests verify the service calls, live count changes after an association, unavailable values and unaffected domain counts. Live browser verification confirmed both unavailable dashboard cards and recovery.
+
+### P1-02 — Connector maturity demonstration
+INT-008 retains its existing mixed maturity. The existing INT-012, **Retrieve Outstanding Supplier Payables**, is configured as Published overall, Published for TallyPrime and Not Started for QuickBooks Online; the catalogue still contains exactly 30 Intents. A one-time adapter-owned restoration applies this demo to older browser references without resetting subsequent exploration or changing the entity ID.
+
+The automated UI test clicks the enabled QuickBooks **Explore** action and confirms Under Exploration, unchanged Published TallyPrime, unchanged Published lifecycle, unchanged INT-012 and browser persistence. Live browser verification additionally exercised an older stored reference and read the result back after reload.
+
+### Verification
+- All **24 automated tests passed**, including all 19 previously passing tests and 5 focused correction tests.
+- ESLint passed with **0 errors** and the same 8 existing Fast Refresh warnings.
+- The platform's automatic typecheck/build reports **build OK**; no manual build or typecheck was run, per sandbox requirements. The existing GitHub quality workflow continues to run tests, TypeScript, ESLint and the production build after synchronization; its remote result is not verified here.
+- Both requested browser workflows passed with no page runtime errors.
+- An additional mobile viewport check exposed horizontal overflow; no unrelated layout changes were made under the two-correction-only scope.
+- Corrections are committed for platform-managed GitHub synchronization; the commit reference is included in the completion reply. Remote synchronization and the subsequent GitHub Actions result are not independently verified.

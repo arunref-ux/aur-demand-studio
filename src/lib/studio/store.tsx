@@ -1,15 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { seed } from "./seed";
-import { MockAIStudioService } from "./services";
+import { MockAIStudioService, type AIStudioService } from "./services";
 import type { Domain, Repository } from "./model";
 interface State {
   domain: Domain;
   repository: Repository;
 }
-interface StudioContext extends State {
+interface StudioContext {
+  domain: Domain;
+  unavailable: boolean;
   setDomain: (domain: Domain) => void;
-  ai: MockAIStudioService;
-  operate: (operation: (service: MockAIStudioService) => void) => void;
+  ai: AIStudioService;
+  operate: (operation: (service: AIStudioService) => void) => void;
   setUnavailable: (value: boolean) => void;
   storageError: string;
 }
@@ -39,7 +41,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
                 history: p.history ?? [`Program created ${p.created}.`],
               })),
             },
-            repository,
+            repository: MockAIStudioService.restoreReference(repository),
           });
       }
     } catch {
@@ -56,7 +58,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setStorageError("Changes cannot be saved in this browser. Keep this page open.");
     }
   }, [ready, state]);
-  function operate(operation: (service: MockAIStudioService) => void) {
+  function operate(operation: (service: AIStudioService) => void) {
     const repository = structuredClone(state.repository);
     operation(new MockAIStudioService(repository));
     setState((s) => ({ ...s, repository }));
@@ -64,7 +66,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
-        ...state,
+        domain: state.domain,
+        unavailable: state.repository.unavailable,
         ai: new MockAIStudioService(structuredClone(state.repository)),
         operate,
         setDomain: (domain) => setState((s) => ({ ...s, domain })),

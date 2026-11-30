@@ -24,8 +24,8 @@ import { metrics, connectors } from "@/lib/studio/model";
 import { Badge, PageHeader, Panel } from "./shared";
 import { SubmissionForm } from "./submissions";
 export function Overview() {
-  const { domain, repository } = useStudio();
-  const m = metrics(domain, repository);
+  const { domain, ai } = useStudio();
+  const m = metrics(domain, ai);
   const [create, setCreate] = useState(false);
   const cards = [
     {
@@ -55,7 +55,7 @@ export function Overview() {
     {
       label: "Unmapped utterances",
       value: m.unmapped,
-      foot: "Pending intent association",
+      foot: m.serviceError ? "Mock AI Studio unavailable" : "Pending intent association",
       icon: MessageSquare,
       to: "/discovery",
       filter: "Unmapped",
@@ -63,7 +63,7 @@ export function Overview() {
     {
       label: "Intents in exploration",
       value: m.intents,
-      foot: "Discovery in progress",
+      foot: m.serviceError ? "Mock AI Studio unavailable" : "Discovery in progress",
       icon: Compass,
       to: "/discovery",
       filter: "Under Exploration",
@@ -134,12 +134,19 @@ export function Overview() {
               </div>
               <ArrowUpRight size={13} className="text-muted-foreground" />
             </div>
-            <div className="metric-value">{c.value}</div>
+            <div className={c.value === null ? "metric-value text-sm" : "metric-value"}>
+              {c.value ?? "Unavailable"}
+            </div>
             <div className="metric-label">{c.label}</div>
             <div className="metric-foot">{c.foot}</div>
           </Link>
         ))}
       </div>
+      {m.serviceError && (
+        <div role="alert" className="inline-error mb-6">
+          {m.serviceError}
+        </div>
+      )}
       <div className="charts-grid">
         <Panel
           title="Demand by source"
@@ -278,7 +285,13 @@ export function Overview() {
         <Panel
           title="Needs attention"
           description="Priority items to move discovery forward"
-          action={<Badge tone="amber">{high.length + (m.unmapped ? 1 : 0)} items</Badge>}
+          action={
+            <Badge tone="amber">
+              {m.unmapped === null
+                ? `${high.length} demand items`
+                : `${high.length + (m.unmapped ? 1 : 0)} items`}
+            </Badge>
+          }
         >
           <Link
             to="/discovery"
@@ -289,8 +302,16 @@ export function Overview() {
               <MessageSquare size={14} />
             </div>
             <div className="attention-text">
-              <h3>{m.unmapped} utterances are still unmapped</h3>
-              <p>Review and associate with existing intents.</p>
+              <h3>
+                {m.unmapped === null
+                  ? "Unmapped utterances unavailable"
+                  : `${m.unmapped} utterances are still unmapped`}
+              </h3>
+              <p>
+                {m.unmapped === null
+                  ? "Mock AI Studio unavailable."
+                  : "Review and associate with existing intents."}
+              </p>
             </div>
             <ChevronRight size={13} className="mt-1 text-muted-foreground" />
           </Link>

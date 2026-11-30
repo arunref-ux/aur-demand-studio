@@ -17,7 +17,7 @@ import { people } from "@/lib/studio/model";
 import { mockDevHarmony } from "@/lib/studio/services";
 import { Badge, Empty, PageHeader, Panel, Tabs } from "./shared";
 export function AdministrationPage() {
-  const { domain, repository, setUnavailable } = useStudio();
+  const { domain, unavailable, setUnavailable } = useStudio();
   const [tab, setTab] = useState("Integrations");
   return (
     <>
@@ -78,14 +78,14 @@ export function AdministrationPage() {
                       <td>
                         <Badge
                           tone={
-                            name === "AI Studio" && repository.unavailable
+                            name === "AI Studio" && unavailable
                               ? "red"
                               : name === "Evaluation" || name === "Experimentation"
                                 ? ""
                                 : "green"
                           }
                         >
-                          {name === "AI Studio" && repository.unavailable
+                          {name === "AI Studio" && unavailable
                             ? "Unavailable"
                             : name === "Evaluation" || name === "Experimentation"
                               ? "Deferred"
@@ -99,7 +99,7 @@ export function AdministrationPage() {
                               type="checkbox"
                               role="switch"
                               aria-label="Simulate AI Studio unavailability"
-                              checked={repository.unavailable}
+                              checked={unavailable}
                               onChange={(e) => setUnavailable(e.target.checked)}
                             />
                             Simulate unavailability

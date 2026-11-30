@@ -31,5 +31,7 @@ use the editor.
 
 ## Demand Studio architecture
 - Keep Demand Studio domain records separate from the mock external AI repository; all entity operations go through AIStudioService to preserve ownership and immutable IDs.
+- Expose only the AI service and availability to screens, not its repository; dashboard discovery counts must respect service failures.
+- Apply versioned synthetic connector-demo restoration inside the mock adapter once, so existing browser references gain the demo without resetting subsequent exploration.
 - Persist the synthetic reference in browser storage after hydration because Cloud was declined; do not represent this as shared storage or production authorization.
 - Keep Phase 1 transitions restricted to discovery stages; later validation, publication and graduation gates remain unavailable.

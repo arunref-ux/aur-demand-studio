@@ -20,6 +20,18 @@ export interface AIStudioService {
 }
 export class MockAIStudioService implements AIStudioService {
   constructor(private repository: Repository) {}
+  static restoreReference(repository: Repository): Repository {
+    if ((repository.connectorDemoVersion ?? 0) < 1) {
+      const demo = repository.entities.find((e) => e.id === "INT-012" && e.kind === "Intents");
+      if (demo) {
+        demo.status = "Published";
+        demo.coverage["TallyPrime"] = "Published";
+        demo.coverage["QuickBooks Online"] = "Not Started";
+        repository.connectorDemoVersion = 1;
+      }
+    }
+    return repository;
+  }
   private check() {
     if (this.repository.unavailable)
       throw new Error(

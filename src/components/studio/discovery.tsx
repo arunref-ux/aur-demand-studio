@@ -23,7 +23,7 @@ export function DiscoveryPage({
   initialKind?: string;
   initialFilter?: string;
 }) {
-  const { domain, setDomain, ai, operate, repository } = useStudio();
+  const { domain, setDomain, ai, operate } = useStudio();
   const [kind, setKind] = useState<Kind>(kinds.find((k) => k === initialKind) ?? "Intents");
   const [filter, setFilter] = useState(initialFilter || "All statuses");
   const [query, setQuery] = useState("");

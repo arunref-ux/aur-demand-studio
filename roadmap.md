@@ -5,3 +5,8 @@
 - [x] Implementation report and saved changes
 
 Limitation: Cloud was declined. Shared storage is unavailable; the reference uses browser-only persistence. Production authentication and partner isolation remain out of scope.
+
+# Targeted acceptance corrections
+- [x] P1-01: Service-owned discovery metrics with explicit unavailable states and regression tests
+- [x] P1-02: Published connector demo with a usable QuickBooks Explore action and acceptance tests
+- [x] Verify tests, quality checks and UI flows; commit corrections for GitHub synchronization
